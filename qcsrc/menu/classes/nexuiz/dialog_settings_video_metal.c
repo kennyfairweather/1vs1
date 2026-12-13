@@ -31,6 +31,8 @@ void(entity btn, entity me) metalUltraPresetClick {
 	cvar_set("r_sdlgpu_ssao_scale", "0");
 	cvar_set("r_sdlgpu_sharpen", "0.35");
 	cvar_set("r_sdlgpu_water", "1");
+	cvar_set("r_sdlgpu_ssr", "1");
+	cvar_set("r_sdlgpu_softparticles", "1");
 	cvar_set("r_sdlgpu_shadows", "1");
 	cvar_set("r_sdlgpu_relief", "1");
 	gui_load_all_cvars(main);
@@ -46,6 +48,8 @@ void(entity btn, entity me) metalCompetitivePresetClick {
 	cvar_set("r_sdlgpu_ssao", "0");
 	cvar_set("r_sdlgpu_sharpen", "0.35");
 	cvar_set("r_sdlgpu_water", "1");
+	cvar_set("r_sdlgpu_ssr", "0");
+	cvar_set("r_sdlgpu_softparticles", "1");
 	cvar_set("r_sdlgpu_shadows", "1");
 	cvar_set("r_sdlgpu_relief", "0");
 	gui_load_all_cvars(main);
@@ -88,6 +92,20 @@ void fillNexuizVideoSettingsMetalTab(entity me)
 		me.TD(me, 1, 3, e = makeNexuizCheckBox(0, "r_sdlgpu_relief", _("Parallax Relief Mapping")));
 	me.TR(me);
 		me.TD(me, 1, 3, e = makeNexuizCheckBox(0, "r_sdlgpu_water", _("Animated Fresnel Water")));
+	me.TR(me);
+		me.TDempty(me, 0.2);
+		me.TD(me, 1, 2.8, e = makeNexuizCheckBox(0, "r_sdlgpu_ssr", _("Water Reflections (SSR)")));
+			gui_set_dependent(e, "r_sdlgpu_water", 1, 1);
+	me.TR(me);
+		me.TD(me, 1, 3, e = makeNexuizCheckBox(0, "r_sdlgpu_softparticles", _("Depth-Faded Soft Particles")));
+	me.TR(me);
+		me.TD(me, 1, 1.2, e = makeNexuizTextLabel(0, _("Present Mode:")));
+		me.TD(me, 1, 1.8, e = makeNexuizTextSlider("vid_sdlgpu_presentmode"));
+			e.addValue(e, _("Auto"), "0");
+			e.addValue(e, _("VSync"), "1");
+			e.addValue(e, _("Mailbox"), "2");
+			e.addValue(e, _("Immediate"), "3");
+			e.configureNexuizTextSliderValues(e);
 
 	me.gotoRC(me, 0, 3.5); me.setFirstColumn(me, me.currentColumn);
 		me.TD(me, 1, 3, e = makeNexuizCheckBox(0, "r_sdlgpu_dlights", _("Dynamic Point Lights")));
@@ -117,6 +135,8 @@ void fillNexuizVideoSettingsMetalTab(entity me)
 			gui_set_dependent(e, "r_sdlgpu_ssao", 1, 1);
 	me.TR(me);
 		me.TD(me, 1, 3, e = makeNexuizCheckBox(0, "shownetstats", _("Show Network Stats HUD")));
+	me.TR(me);
+		me.TD(me, 1, 3, e = makeNexuizCheckBox(0, "showframetime", _("Show Frametime & 1% Low Graph")));
 	me.TR(me);
 	me.TR(me);
 		me.TD(me, 1, 1.45, e = makeNexuizButton(_("Metal Ultra"), '0 0 0'));
