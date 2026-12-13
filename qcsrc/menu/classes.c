@@ -6,6 +6,7 @@
 #include "classes/nexuiz/dialog_settings_video.c"
 #include "classes/nexuiz/dialog_settings_video_basic.c"
 #include "classes/nexuiz/dialog_settings_video_advanced.c"
+#include "classes/nexuiz/dialog_settings_video_metal.c"
 #include "classes/nexuiz/dialog_settings_audio.c"
 #include "classes/nexuiz/dialog_settings_network.c"
 #include "classes/nexuiz/dialog_settings_interface.c"

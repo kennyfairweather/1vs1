@@ -267,8 +267,9 @@ void fillNexuizVideoSettingsTab(entity me)
 			e.onClick = ultraNexuizVideoSettingsTab;
 	me.TR(me);
 		mc = makeNexuizTabController(me.rows - 2);
-		me.TD(me, 1, 3.25, e = mc.makeTabButton(mc, _("Basic"),  makeNexuizVideoSettingsBasicTab()));
-		me.TD(me, 1, 3.25, mc.makeTabButton(mc, _("Advanced"),   makeNexuizVideoSettingsAdvancedTab()));
+		me.TD(me, 1, 2.16, e = mc.makeTabButton(mc, _("Basic"),  makeNexuizVideoSettingsBasicTab()));
+		me.TD(me, 1, 2.16, mc.makeTabButton(mc, _("Advanced"),   makeNexuizVideoSettingsAdvancedTab()));
+		me.TD(me, 1, 2.18, mc.makeTabButton(mc, _("Metal"),      makeNexuizVideoSettingsMetalTab()));
 	me.TR(me);
 	me.TR(me);
 		me.TD(me, me.rows - 3, me.columns, mc);
