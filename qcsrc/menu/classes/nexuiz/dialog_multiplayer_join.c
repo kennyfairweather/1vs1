@@ -90,15 +90,19 @@ void fillNexuizServerListTab(entity me)
 
 	me.gotoRC(me, me.rows - 2, 0);
 		me.TD(me, 1, 0.6, e = makeNexuizTextLabel(0, _("Address:")));
-		me.TD(me, 1, 2.9, e = makeNexuizInputBox(0, NULL));
+		me.TD(me, 1, 2.3, e = makeNexuizInputBox(0, NULL));
 			e.onEnter = ServerList_Connect_Click;
 			e.onEnterEntity = slist;
 			slist.ipAddressBox = e;
-		me.TD(me, 1, 1.5, e = makeNexuizButton("", '0 0 0'));
+		me.TD(me, 1, 1.2, e = makeNexuizButton("", '0 0 0'));
 			e.onClick = ServerList_Favorite_Click;
 			e.onClickEntity = slist;
 			slist.favoriteButton = e;
-		me.TD(me, 1, 1.5, e = makeNexuizButton(_("Info"), '0 0 0'));
+		me.TD(me, 1, 1.2, e = makeNexuizButton("", '0 0 0'));
+			e.onClick = ServerList_Blacklist_Click;
+			e.onClickEntity = slist;
+			slist.blacklistButton = e;
+		me.TD(me, 1, 1.2, e = makeNexuizButton(_("Info"), '0 0 0'));
 			e.onClick = ServerList_Info_Click;
 			e.onClickEntity = slist;
 			slist.infoButton = e;

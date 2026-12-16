@@ -30,6 +30,7 @@ CLASS(NexuizServerList) EXTENDS(NexuizListBox)
 	ATTRIB(NexuizServerList, controlledTextbox, entity, NULL)
 	ATTRIB(NexuizServerList, ipAddressBox, entity, NULL)
 	ATTRIB(NexuizServerList, favoriteButton, entity, NULL)
+	ATTRIB(NexuizServerList, blacklistButton, entity, NULL)
 	ATTRIB(NexuizServerList, nextRefreshTime, float, 0)
 	METHOD(NexuizServerList, refreshServerList, void(entity, float)) // refresh mode: 0 = just reparametrize, 1 = send new requests, 2 = clear
 	ATTRIB(NexuizServerList, needsRefresh, float, 1)
@@ -53,6 +54,7 @@ void ServerList_ShowEmpty_Click(entity box, entity me);
 void ServerList_ShowFull_Click(entity box, entity me);
 void ServerList_Filter_Change(entity box, entity me);
 void ServerList_Favorite_Click(entity btn, entity me);
+void ServerList_Blacklist_Click(entity btn, entity me);
 void ServerList_Info_Click(entity btn, entity me);
 #endif
 
@@ -72,6 +74,7 @@ float SLIST_FIELD_FREESLOTS;
 float SLIST_FIELD_PLAYERS;
 float SLIST_FIELD_QCSTATUS;
 float SLIST_FIELD_ISFAVORITE;
+float SLIST_FIELD_ISBLACKLISTED;
 void ServerList_UpdateFieldIDs()
 {
 	SLIST_FIELD_CNAME = gethostcacheindexforkey( "cname" );
@@ -89,6 +92,7 @@ void ServerList_UpdateFieldIDs()
 	SLIST_FIELD_PLAYERS = gethostcacheindexforkey( "players" );
 	SLIST_FIELD_QCSTATUS = gethostcacheindexforkey( "qcstatus" );
 	SLIST_FIELD_ISFAVORITE = gethostcacheindexforkey( "isfavorite" );
+	SLIST_FIELD_ISBLACKLISTED = gethostcacheindexforkey( "isblacklisted" );
 }
 
 float IsFavorite(string srv)
@@ -129,6 +133,47 @@ void ToggleFavorite(string srv)
 		s1 = " ";
 	cvar_set("net_slist_favorites", strcat(s, " ", srv));
 
+	resorthostcache();
+}
+
+float IsBlacklisted(string srv)
+{
+	float i, n;
+	if(srv == "")
+		return FALSE;
+	srv = netaddress_resolve(srv, 26000);
+	n = tokenize_console(cvar_string("net_slist_blacklist"));
+	for(i = 0; i < n; ++i)
+		if(srv == netaddress_resolve(argv(i), 26000))
+			return TRUE;
+	return FALSE;
+}
+
+void ToggleBlacklist(string srv)
+{
+	string s, s0, s1, s2, srv_resolved;
+	float i, n;
+	srv_resolved = netaddress_resolve(srv, 26000);
+	s = cvar_string("net_slist_blacklist");
+	n = tokenize_console(s);
+	for(i = 0; i < n; ++i)
+		if(srv_resolved == netaddress_resolve(argv(i), 26000))
+		{
+			s0 = s1 = s2 = "";
+			if(i > 0)
+				s0 = str_sub(s, 0, argv_end_index(i - 1));
+			if(i < n - 1)
+				s2 = str_sub(s, argv_start_index(i + 1), -1);
+			if(s0 != "" && s2 != "")
+				s1 = " ";
+			cvar_set("net_slist_blacklist", strcat(s0, s1, s2));
+			resorthostcache();
+			return;
+		}
+	s1 = "";
+	if(s != "")
+		s1 = " ";
+	cvar_set("net_slist_blacklist", strcat(s, s1, srv));
 	resorthostcache();
 }
 
@@ -310,6 +355,13 @@ void drawNexuizServerList(entity me)
 				me.favoriteButton.setText(me.favoriteButton, _("Remove"));
 			else
 				me.favoriteButton.setText(me.favoriteButton, _("Bookmark"));
+			if(me.blacklistButton)
+			{
+				if(IsBlacklisted(me.ipAddressBox.text))
+					me.blacklistButton.setText(me.blacklistButton, _("Un-blacklist"));
+				else
+					me.blacklistButton.setText(me.blacklistButton, _("Blacklist"));
+			}
 		}
 		me.ipAddressBoxFocused = me.ipAddressBox.focused;
 	}
@@ -491,6 +543,16 @@ void ServerList_Favorite_Click(entity btn, entity me)
 		me.ipAddressBoxFocused = -1;
 	}
 }
+void ServerList_Blacklist_Click(entity btn, entity me)
+{
+	string ipstr;
+	ipstr = netaddress_resolve(me.ipAddressBox.text, 26000);
+	if(ipstr != "")
+	{
+		ToggleBlacklist(me.ipAddressBox.text);
+		me.ipAddressBoxFocused = -1;
+	}
+}
 void ServerList_Info_Click(entity btn, entity me)
 {
 	main.serverInfoDialog.loadServerInfo(main.serverInfoDialog, me.selectedItem);
@@ -537,7 +599,14 @@ void drawListBoxItemNexuizServerList(entity me, float i, vector absSize, float i
 		theAlpha *= SKINALPHA_SERVERLIST_HIGHPING;
 	}
 
-	if(gethostcachenumber(SLIST_FIELD_ISFAVORITE, i))
+	float is_blacklisted;
+	is_blacklisted = (SLIST_FIELD_ISBLACKLISTED >= 0 && gethostcachenumber(SLIST_FIELD_ISBLACKLISTED, i));
+	if(is_blacklisted)
+	{
+		theColor = '0.5 0.5 0.5';
+		theAlpha = 0.55;
+	}
+	else if(gethostcachenumber(SLIST_FIELD_ISFAVORITE, i))
 	{
 		theColor = theColor * (1 - SKINALPHA_SERVERLIST_FAVORITE) + SKINCOLOR_SERVERLIST_FAVORITE * SKINALPHA_SERVERLIST_FAVORITE;
 		theAlpha = theAlpha * (1 - SKINALPHA_SERVERLIST_FAVORITE) + SKINALPHA_SERVERLIST_FAVORITE;
@@ -559,6 +628,9 @@ void drawListBoxItemNexuizServerList(entity me, float i, vector absSize, float i
 	gui_draw_text(me.realUpperMargin * eY + (me.columnTypeOrigin + (me.columnTypeSize - gui_text_width(s, 0) * me.realFontSize_x) * 0.5) * eX, s, me.realFontSize, theColor, theAlpha, 0);
 	s = strcat(ftos(gethostcachenumber(SLIST_FIELD_NUMHUMANS, i)), "/", ftos(gethostcachenumber(SLIST_FIELD_MAXPLAYERS, i)));
 	gui_draw_text(me.realUpperMargin * eY + (me.columnPlayersOrigin + (me.columnPlayersSize - gui_text_width(s, 0) * me.realFontSize_x) * 0.5) * eX, s, me.realFontSize, theColor, theAlpha, 0);
+
+	if(is_blacklisted)
+		gui_draw_fill('0 0.5 0', '1 0.06 0', '0.6 0.6 0.6', 0.75);
 }
 
 float keyDownNexuizServerList(entity me, float scan, float ascii, float shift)
