@@ -12,6 +12,7 @@
 #include "classes/nexuiz/dialog_settings_interface.c"
 #include "classes/nexuiz/dialog_settings_advanced.c"
 #include "classes/nexuiz/dialog_multiplayer.c"
+#include "classes/nexuiz/dialog_friends.c"
 #include "classes/nexuiz/dialog_settings_playersetup.c"
 #include "classes/nexuiz/tabcontroller.c"
 #include "classes/nexuiz/slider_resolution.c"
