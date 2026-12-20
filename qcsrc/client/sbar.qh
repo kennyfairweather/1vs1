@@ -28,6 +28,8 @@ float sbar_bigfont;
 vector sbar_fontsize;
 vector sbar_fontsize_spec;
 float sbar_showscores;
+float coop_diff_banner_state;
+float coop_diff_banner_start;
 float sbar_hidescores;
 float sbar_showaccuracy;
 float sbar_weapons_time;

@@ -1257,6 +1257,16 @@ void sbar_scoreboard_draw() {
 	str = print_text_prepare("^7Playing ^3{1}^7 on ^2{2}", strtoupper(game_type_name(game_type)), map_shortname, "");
 	drawcolorcodedstring(pos + '0.5 0 0' * (sbar_width - sbar_fontsize_x * stringwidth(str, TRUE)), str, sbar_fontsize, 0.8, VM_DRAWFLAG_NORMAL);
 	pos_y += sbar_fontsize_y;
+	float cdiff = getstati(STAT_COOP_DIFFICULTY);
+	if (cdiff >= 1 && cdiff <= 4) {
+		string dstr;
+		if (cdiff == 1) dstr = "^7Difficulty: ^2EASY";
+		else if (cdiff == 2) dstr = "^7Difficulty: ^3MEDIUM";
+		else if (cdiff == 3) dstr = "^7Difficulty: ^1HARD";
+		else dstr = "^7Difficulty: ^1INSANE ^3(2x ENEMIES)";
+		drawcolorcodedstring(pos + '0.5 0 0' * (sbar_width - sbar_fontsize_x * stringwidth(dstr, TRUE)), dstr, sbar_fontsize, 0.9, VM_DRAWFLAG_NORMAL);
+		pos_y += sbar_fontsize_y;
+	}
 	if (map_description != "") {
 		str = strcat("^7(", map_description, "^7)");
 		drawcolorcodedstring(pos + '0.5 0 0' * (sbar_width - sbar_fontsize_x * stringwidth(str, TRUE)), str, sbar_fontsize, 0.8, VM_DRAWFLAG_NORMAL);
@@ -2166,6 +2176,97 @@ void(void) sbar_draw {
 		sbar_powerups_draw(CVAR(sbar_powerups_position), CVAR(sbar_powerups_scale));
 		sbar_runes_draw();
 		sbar_game_hud(CVAR(sbar_gameinfo_position), '0 0 0', CVAR(sbar_gameinfo_scale));
+	}
+	// Animated shattering difficulty banner on coop login / map start
+	float cdiff_b = getstati(STAT_COOP_DIFFICULTY);
+	if (cdiff_b >= 1 && cdiff_b <= 4 && !map_vote_active) {
+		if (coop_diff_banner_state != cdiff_b) {
+			coop_diff_banner_state = cdiff_b;
+			coop_diff_banner_start = time;
+		}
+		float elapsed = time - coop_diff_banner_start;
+		if (elapsed >= 0 && elapsed < 3.4) {
+			string word, sub;
+			vector col;
+			if (cdiff_b == 1) { word = "EASY"; sub = "COOP DIFFICULTY"; col = '0.25 0.95 0.65'; }
+			else if (cdiff_b == 2) { word = "MEDIUM"; sub = "COOP DIFFICULTY"; col = '1.0 0.72 0.22'; }
+			else if (cdiff_b == 3) { word = "HARD"; sub = "COOP DIFFICULTY"; col = '1.0 0.22 0.16'; }
+			else { word = "INSANE"; sub = "2x ENEMIES"; col = '1.0 0.12 0.06'; }
+
+			float cx = CVAR(vid_conwidth) * 0.5;
+			float cy = CVAR(vid_conheight) * 0.24;
+			float nchars = strlen(word);
+			float base_sz = 44;
+			float scale = 1;
+			float alpha = 1;
+			float shatter = 0;
+
+			if (elapsed < 0.35) {
+				float k = elapsed / 0.35;
+				scale = 1.35 - 0.35 * k;
+				alpha = k;
+			} else if (elapsed > 2.2) {
+				shatter = (elapsed - 2.2) / 1.2;
+				alpha = max(0, 1 - shatter);
+			}
+
+			float char_sz = base_sz * scale;
+			float char_step = char_sz * 0.78;
+			float word_w = nchars * char_step;
+			float box_w = max(word_w + 80, 280);
+			float box_h = char_sz + 36;
+
+			// Backdrop & accent bars fade quickly as shatter begins
+			float bg_a = alpha * (shatter > 0 ? max(0, 1 - shatter * 3.5) : 1);
+			if (bg_a > 0.01) {
+				drawfill('1 0 0' * (cx - box_w * 0.5) + '0 1 0' * (cy - box_h * 0.5), '1 0 0' * box_w + '0 1 0' * box_h, '0.03 0.04 0.05', 0.72 * bg_a, VM_DRAWFLAG_NORMAL);
+				drawfill('1 0 0' * (cx - box_w * 0.5) + '0 1 0' * (cy - box_h * 0.5), '1 0 0' * box_w + '0 2 0', col, 0.9 * bg_a, VM_DRAWFLAG_NORMAL);
+				drawfill('1 0 0' * (cx - box_w * 0.5) + '0 1 0' * (cy + box_h * 0.5 - 2), '1 0 0' * box_w + '0 2 0', col, 0.9 * bg_a, VM_DRAWFLAG_NORMAL);
+				drawfont = sbar_font;
+				vector sub_sz = '13 13 0';
+				float sub_w = stringwidth(sub, FALSE) * sub_sz_x;
+				drawstring('1 0 0' * (cx - sub_w * 0.5) + '0 1 0' * (cy + char_sz * 0.42), sub, sub_sz, '0.88 0.9 0.92', 0.9 * bg_a, VM_DRAWFLAG_NORMAL);
+			}
+
+			// Draw each character independently so it shatters apart into pieces
+			drawfont = sbar_bigfont;
+			float ci;
+			for (ci = 0; ci < nchars; ++ci) {
+				string ch = str_sub(word, ci, 1);
+				float norm = (nchars > 1) ? ((ci / (nchars - 1)) * 2 - 1) : 0;
+				float hash = math_mod(ci * 37 + cdiff_b * 13, 11) / 11 - 0.5;
+				float x = cx - word_w * 0.5 + ci * char_step;
+				float y = cy - char_sz * 0.56;
+				float csz = char_sz;
+				if (shatter > 0) {
+					float vx = norm * 220 + hash * 140;
+					float vy = -90 - fabs(hash) * 120;
+					x += vx * shatter;
+					y += vy * shatter + 460 * shatter * shatter;
+					csz *= max(0.35, 1 - shatter * 0.45);
+				}
+				vector p = '1 0 0' * x + '0 1 0' * y;
+				vector sz = '1 1 0' * csz;
+				drawstring(p + '2 2 0', ch, sz, '0 0 0', 0.75 * alpha, VM_DRAWFLAG_NORMAL);
+				drawstring(p, ch, sz, col, alpha, VM_DRAWFLAG_NORMAL);
+			}
+
+			// Flying debris shards during shatter phase
+			if (shatter > 0 && alpha > 0.02) {
+				float si;
+				for (si = 0; si < 24; ++si) {
+					float u = (si / 23) * 2 - 1;
+					float h1 = math_mod(si * 53 + 17, 19) / 19 - 0.5;
+					float h2 = math_mod(si * 29 + 7, 13) / 13 - 0.5;
+					float sx = cx + u * (box_w * 0.42) + (u * 260 + h1 * 180) * shatter;
+					float sy = cy + h2 * (box_h * 0.5) + (-110 + h1 * 130) * shatter + 420 * shatter * shatter;
+					float sdim = max(2, (7 + h2 * 5) * (1 - shatter * 0.6));
+					vector scol = (math_mod(si, 3) == 0) ? '0.95 0.95 0.95' : col;
+					drawfill('1 0 0' * sx + '0 1 0' * sy, '1 0 0' * (sdim * 1.4) + '0 1 0' * sdim, scol, alpha * 0.85, VM_DRAWFLAG_NORMAL);
+				}
+			}
+			drawfont = sbar_font;
+		}
 	}
 }
 

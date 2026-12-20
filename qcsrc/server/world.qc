@@ -360,6 +360,7 @@ void(void) world_init {
 	addstat(STAT_PLAYER_STATE, STAT_INT, deadflag);
 	addstat(STAT_SPECSTATUS, STAT_INT, spectatee_status);
 	addstat(STAT_WEAPONS_EXTRA, STAT_INT, weapons_extra);
+	addstat(STAT_COOP_DIFFICULTY, STAT_INT, stat_coop_difficulty);
 	cmd_init();
 	client_init_spawn();
 	random_seed_spawn();

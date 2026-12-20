@@ -598,6 +598,7 @@ void(void) client_pre_think { //called by engine
 			self.stat_map_starttime = map_starttime;
 	}
 	self.stat_leadlimit = score_leadlimit;
+	self.stat_coop_difficulty = (game_type == GAME_TYPE_COOP || game_type == GAME_TYPE_SINGLE) ? (bound(0, floor(cvar("g_monster_difficulty")), 3) + 1) : 0;
 	if (spectator_block && frametime)
 		// WORKAROUND: only use dropclient in server frames (frametime set). Never use it in cl_movement frames (frametime zero).
 		client_check_spectator_block();

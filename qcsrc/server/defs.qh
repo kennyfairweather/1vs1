@@ -228,6 +228,7 @@ typedef .float floatfield;
 
 .float damage_hits, maxdamage_fired;
 .float stat_leadlimit;
+.float stat_coop_difficulty;
 
 .float ammoclip;
 .float ammoclipmax;
