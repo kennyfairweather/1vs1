@@ -42,6 +42,20 @@ void(void) progressbar_draw {
 			pos_y -= 20;
 			pos_x = center - stringwidth(e.netname, FALSE) * 6;
 			drawstring(pos, e.netname, sbar_fontsize, '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+			if (str_sub(e.netname, 0, 9) == "Reviving " && strlen(e.netname) > 9) {
+				string mult = str_sub(e.netname, 9, strlen(e.netname) - 9);
+				float pulse = 1.0 + 0.08 * sin(time * 8);
+				float msz = 26 * pulse;
+				drawfont = sbar_bigfont;
+				float mw = stringwidth(mult, FALSE) * msz;
+				vector bpos = '1 0 0' * (center - mw * 0.5 - 12) + '0 1 0' * (pos_y - msz - 12);
+				vector bsz = '1 0 0' * (mw + 24) + '0 1 0' * (msz + 8);
+				drawfill(bpos, bsz, '0.04 0.06 0.09', 0.82 * sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+				draw_borderlines(2, bpos, bsz, '1 0.85 0.15', 0.95 * sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+				drawstring('1 0 0' * (center - mw * 0.5 + 2) + '0 1 0' * (pos_y - msz - 6), mult, '1 1 0' * msz, '0 0 0', 0.75 * sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+				drawstring('1 0 0' * (center - mw * 0.5) + '0 1 0' * (pos_y - msz - 8), mult, '1 1 0' * msz, '1 0.88 0.2', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+				drawfont = sbar_font;
+			}
 			pos_y -= 50;
 		}, {
 			pos_x = left;

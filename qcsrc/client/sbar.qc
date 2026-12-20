@@ -2192,7 +2192,7 @@ void(void) sbar_draw {
 			if (cdiff_b == 1) { word = "EASY"; sub = "COOP DIFFICULTY"; col = '0.25 0.95 0.65'; }
 			else if (cdiff_b == 2) { word = "MEDIUM"; sub = "COOP DIFFICULTY"; col = '1.0 0.72 0.22'; }
 			else if (cdiff_b == 3) { word = "HARD"; sub = "COOP DIFFICULTY"; col = '1.0 0.22 0.16'; }
-			else { word = "INSANE"; sub = "2x ENEMIES"; col = '1.0 0.12 0.06'; }
+			else { word = "INSANE"; sub = "2x ENEMIES  |  AKIMBO + FIREBALL"; col = '1.0 0.12 0.06'; }
 
 			float cx = CVAR(vid_conwidth) * 0.5;
 			float cy = CVAR(vid_conheight) * 0.24;

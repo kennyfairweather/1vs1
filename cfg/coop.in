@@ -10,6 +10,7 @@ set g_coop_difficulty_vote 0 "1 = show difficulty vote after map selection in co
 set g_coop_difficulty_vote_timeout 15 "timeout in seconds for the coop difficulty vote"
 set coop_inherit "single"
 set coop_g_weapon_stay 2
+set coop_g_ice_unfroze_multi_factor 1
 set coop_g_pickup_respawntimejitter_powerup 0
 set coop_g_pickup_respawntime_key 0.1
 set coop_g_pickup_respawntimejitter_key 0

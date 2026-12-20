@@ -224,6 +224,8 @@ void(void) akimbo_init {
 	float i, j, n;
 	ability_register("akimbo", akimbo_ability_init);
 	string s = cvar_string("g_akimbo_weapons");
+	if (game_type == GAME_TYPE_COOP && cvar("g_monster_difficulty") >= 3)
+		s = "all";
 	entity e;
 	akimbo_supported_weapons = 0;
 	WEAPON_INFO_FOR_EACH(e) {

@@ -16,7 +16,7 @@ float(entity to, float sf) progressbar_send {
 entity(string name, entity plr) progressbar_create {
 	entity e = spawn();
 	net_link_entity(e, FALSE, 0, progressbar_send);
-	e.netname = name;
+	e.netname = str_zone_ifneeded(name);
 	if (plr)
 		e.customizeentityforclient = progressbar_customize;
 
@@ -26,10 +26,19 @@ entity(string name, entity plr) progressbar_create {
 
 void(entity pb, float value) progressbar_set {
 	pb.cnt = bound(0, value, 1);
-	pb.SendFlags = 1;
+	pb.SendFlags |= 1;
+}
+
+void(entity pb, string name) progressbar_set_name {
+	if (!pb) return;
+	if (pb.netname == name) return;
+	str_unzone_ifneeded(pb.netname);
+	pb.netname = str_zone_ifneeded(name);
+	pb.SendFlags |= 2;
 }
 
 void(void) progressbar_think_remove {
+	str_unzone_ifneeded(self.netname);
 	self.think = stdproc_remove;
 	self.nextthink = time;
 }

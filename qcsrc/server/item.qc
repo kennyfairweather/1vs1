@@ -1382,4 +1382,18 @@ void(void) item_init {
 			weapon_precache(e.weapon);
 		}
 	}
+	if (game_type == GAME_TYPE_COOP && cvar("g_monster_difficulty") >= 3) {
+		if (g_use_ammunition) {
+			player_start_ammo_shells = max(player_start_ammo_shells * 2, 40);
+			player_start_ammo_nails = max(player_start_ammo_nails * 2, 120);
+			player_start_ammo_rockets = max(player_start_ammo_rockets * 2, 30);
+			player_start_ammo_cells = max(player_start_ammo_cells * 2, 60);
+		}
+		entity fb = weapon_info(WEAPON_FIREBALL);
+		if (fb) {
+			player_start_weapons |= fb.weapons;
+			player_start_weapons_extra |= fb.weapons_extra;
+			weapon_precache(WEAPON_FIREBALL);
+		}
+	}
 }

@@ -271,8 +271,11 @@ void(void) ice_think {
 			unfroze_scale = 0;
 	}
 	if (unfrozer) {
+		string rlabel = (unfrozer.classname == "player" && unfrozers_count >= 2) ? strcat("Reviving ", ftos(unfrozers_count), "x") : "Reviving";
 		if not(self.weaponentity) {
-			self.weaponentity = progressbar_create("Reviving", self.owner);
+			self.weaponentity = progressbar_create(rlabel, self.owner);
+		} else {
+			progressbar_set_name(self.weaponentity, rlabel);
 		}
 		self.cnt += ICE_FRAME_TIME * unfroze_scale;
 		float p = self.cnt / g_ice_unfroze_time;
@@ -282,6 +285,7 @@ void(void) ice_think {
 			bot_stay(self.owner, ICE_FRAME_TIME);
 		}
 		for (e = self.enemy; e; e = e.enemy) {
+			progressbar_set_name(e.weaponentity, rlabel);
 			progressbar_set(e.weaponentity, p);
 			if (clienttype(e.owner) == VM_CLIENTTYPE_BOT) {
 				e.owner.movement = '0 0 0';
