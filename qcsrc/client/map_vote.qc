@@ -357,6 +357,7 @@ void(void) map_vote_init {
 			map_vote_paks[i] = pk3;
 			map_vote_pics[i] = map_pic;
 			if (map_vote_gametype == "Select Difficulty") {
+				precache_pic(map_pic);
 				map_vote_previews[i] = TRUE;
 			} else {
 				map_vote_previews[i] = FALSE;

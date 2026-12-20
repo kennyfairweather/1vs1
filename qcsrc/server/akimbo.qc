@@ -133,7 +133,12 @@ void(void) akimbo_weapon_frame {
 
 var void(float killed) akimbo_player_clear_next;
 void(float killed) akimbo_player_clear {
-	akimbo_clear(self);
+	if (self.deadflag == DEAD_FREEZE) {
+		if (self.akimbo_ghost && self.akimbo_ghost.weaponentity)
+			akimbo_ghost_hide(self.akimbo_ghost);
+	} else {
+		akimbo_clear(self);
+	}
 	akimbo_player_clear_next(killed);
 }
 

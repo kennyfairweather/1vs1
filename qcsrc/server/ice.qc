@@ -404,6 +404,7 @@ void(void) ice_init {
 
 	CVAR_CACHE(g_ice_unfroze_time);
 	CVAR_CACHE(g_ice_unfroze_interruption);
+	CVAR_CACHE(g_ice_unfroze_multi_factor);
 	CVAR_CACHE(g_ice_slowdown);
 	CVAR_CACHE(g_ice_autorevive_delay);
 	CVAR_CACHE(g_ice_autorevive_time);

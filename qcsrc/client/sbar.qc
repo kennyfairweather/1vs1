@@ -2179,7 +2179,7 @@ void(void) sbar_draw {
 	}
 	// Animated shattering difficulty banner on coop login / map start
 	float cdiff_b = getstati(STAT_COOP_DIFFICULTY);
-	if (cdiff_b >= 1 && cdiff_b <= 4 && !map_vote_active) {
+	if (cdiff_b >= 1 && cdiff_b <= 4 && !map_vote_active && !intermission) {
 		if (coop_diff_banner_state != cdiff_b) {
 			coop_diff_banner_state = cdiff_b;
 			coop_diff_banner_start = time;

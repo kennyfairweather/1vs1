@@ -2,6 +2,7 @@ float g_coop_monster_factor;
 float g_coop_monster_base;
 float g_coop_item_share;
 float g_coop_item_share_distance;
+float SP_REVIVALS;
 
 entity coop_teleporter_latest_active;
 
@@ -110,10 +111,19 @@ float() coop_ice_skip_death_handle {
 	return !self.wasplayer;
 }
 
-var void(entity ignore) coop_ice_unfroze_next;
-void(entity ignore) coop_ice_unfroze {
-	coop_ice_unfroze_next(ignore);
+var void(entity unfrozer) coop_ice_unfroze_next;
+void(entity unfrozer) coop_ice_unfroze {
+	coop_ice_unfroze_next(unfrozer);
 	score_player_set(self.owner, SP_STATUS, 0);
+	if (self.enemy) {
+		entity e;
+		for (e = self.enemy; e; e = e.enemy) {
+			if (e.owner && e.owner.classname == "player")
+				score_player_add(e.owner, SP_REVIVALS, 1);
+		}
+	} else if (unfrozer && unfrozer.classname == "player") {
+		score_player_add(unfrozer, SP_REVIVALS, 1);
+	}
 }
 
 void() coop_ice_frozen_status {
@@ -227,6 +237,7 @@ void(void) coop_init {
 	single_init();
 	score_generic();
 	SP_STATUS = score_register("status", 0);
+	SP_REVIVALS = score_register("revivals", 0);
 	CVAR_CACHE(g_coop_monster_factor);
 	CVAR_CACHE(g_coop_monster_base);
 	CVAR_CACHE(g_coop_item_share);
