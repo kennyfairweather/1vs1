@@ -152,7 +152,11 @@ float() coop_monster_quant {
 			coop_monster_quant_cache += g_coop_monster_factor;
 		}
 	}
-	coop_monster_quant_cache = 1 / max(coop_monster_quant_cache, 1);
+	coop_monster_quant_cache = max(coop_monster_quant_cache, 1);
+	if (cvar("g_monster_difficulty") >= 3)
+		coop_monster_quant_cache *= 2;
+
+	coop_monster_quant_cache = 1 / coop_monster_quant_cache;
 	return coop_monster_quant_cache;
 }
 
