@@ -10,7 +10,7 @@ void(void) monster_ugandaknuckles_hunt {
 	if (self.attack_finished_single < time)
 	if (vlen(self.enemy.origin - self.origin) <= self.dmg_radius)
 	{
-		trace_line(self.origin, self.enemy.origin, TRACE_MOVE_WORLDONLY, self);
+		trace_line(self.origin, self.enemy.origin, TRACE_MOVE_NOMONSTERS, self);
 		if (trace_fraction == 1) {
 			dofire = TRUE;
 			self.lastshot_time = time;

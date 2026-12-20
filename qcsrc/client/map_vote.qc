@@ -113,10 +113,12 @@ void(vector pos, float isize, float tsize, string map, string pic, float count, 
 	} else {
 		drawpic(pos, pic, img_size, '1 1 1', 1, VM_DRAWFLAG_NORMAL);
 	}
-	drawpic(pos + '1 0 0', strcat("gfx/hud/num_", ftos(id+1)), (img_size_y / 5) * '1 1 0', '1 1 1', 0.6, VM_DRAWFLAG_NORMAL);
+	if (id < 9)
+		drawpic(pos + '1 0 0', strcat("gfx/hud/num_", ftos(id+1)), (img_size_y / 5) * '1 1 0', '1 1 1', 0.6, VM_DRAWFLAG_NORMAL);
 	if (id == map_vote_ownvote || pic == "") {
 		draw_borderlines(sbar_border_thickness, pos, img_size, rgb, 1, VM_DRAWFLAG_NORMAL);
-		drawpic(pos + '1 0 0', strcat("gfx/hud/num_", ftos(id+1)), (img_size_y / 5) * '1 1 0', rgb, 0.6, VM_DRAWFLAG_NORMAL);
+		if (id < 9)
+			drawpic(pos + '1 0 0', strcat("gfx/hud/num_", ftos(id+1)), (img_size_y / 5) * '1 1 0', rgb, 0.6, VM_DRAWFLAG_NORMAL);
 	} else {
 		draw_borderlines(sbar_border_thickness, pos, img_size, '0 0 0', 1, VM_DRAWFLAG_NORMAL);
 		drawpic(pos + '1 0 0', strcat("gfx/hud/num_", ftos(id+1)), (img_size_y / 5) * '1 1 0', '1 1 1', 0.6, VM_DRAWFLAG_NORMAL);
@@ -144,6 +146,7 @@ vector(vector gridspec, float i, float m) map_vote_grid {
 void(void) map_vote_draw {
 	if (sbar_showscores) return;
 	sbar_hidescores = TRUE;
+	drawfill('0 0 0', '1 0 0' * CVAR(vid_conwidth) + '0 1 0' * CVAR(vid_conheight), '0 0 0', 0.80, VM_DRAWFLAG_NORMAL);
 	string map;
 	float i, tmp;
 	vector pos;
@@ -168,8 +171,12 @@ void(void) map_vote_draw {
 	pos_y = ymin;
 	pos_z = 0;
 	string s;
-	RM_ELSE({s = strcat("Vote for a map (^2", map_vote_gametype, "^7)");}, //RM bigfont not support translations
-	{s = print_text_prepare("Vote for a map (^2{1}^7)", map_vote_gametype, "", "");})
+	if (map_vote_gametype == "Select Difficulty") {
+		s = "^7Select ^2Difficulty";
+	} else {
+		RM_ELSE({s = strcat("Vote for a map (^2", map_vote_gametype, "^7)");}, //RM bigfont not support translations
+		{s = print_text_prepare("Vote for a map (^2{1}^7)", map_vote_gametype, "", "");})
+	}
 	pos_x = center - stringwidth(strdecolorize(s), TRUE) * 0.5 * 24;
 	drawcolorcodedstring(pos, s, '24 24 0', 1, VM_DRAWFLAG_NORMAL);
 	pos_y += 26;
@@ -181,12 +188,48 @@ void(void) map_vote_draw {
 	pos_y += 22;
 	pos_x = xmin;
 	drawfont = sbar_font;
+	if (map_vote_gametype == "Select Difficulty" && map_vote_count == 4) {
+		float avail_w = xmax - xmin;
+		float avail_h = ymax - pos_y - sbar_fontsize_y - 16;
+		float gap = 12;
+		float card_aspect = 500.0 / 1125.0; // 4:9 portrait cards
+		float card_h = min(avail_h, (avail_w - gap * 3) / (4 * card_aspect));
+		float card_w = card_h * card_aspect;
+		float total_w = card_w * 4 + gap * 3;
+		float start_x = center - total_w * 0.5;
+		float start_y = pos_y + max(0, (avail_h - card_h) * 0.5);
+		map_vote_columns = 4;
+		map_vote_rows = 1;
+		map_vote_pos = '1 0 0' * start_x + '0 1 0' * start_y;
+		map_vote_dist = '1 0 0' * (card_w + gap) + '0 1 0' * card_h;
+		map_vote_selection = map_vote_select();
+		for (i = 0; i < 4; ++i) {
+			tmp = map_vote_votes[i];
+			if (tmp < 0) continue;
+			vector cpos = '1 0 0' * (start_x + i * (card_w + gap)) + '0 1 0' * start_y;
+			vector csize = '1 0 0' * card_w + '0 1 0' * card_h;
+			drawpic(cpos, map_vote_pics[i], csize, '1 1 1', 1, VM_DRAWFLAG_NORMAL);
+			if (i == map_vote_ownvote) {
+				draw_borderlines(3, cpos, csize, '1 0.85 0', 1, VM_DRAWFLAG_NORMAL);
+			} else if (i == map_vote_selection) {
+				draw_borderlines(2, cpos, csize, '0.7 0.95 1', 1, VM_DRAWFLAG_NORMAL);
+			}
+			string vlbl = strcat(ftos(i + 1), ". ", ftos(tmp), (tmp == 1 ? " vote" : " votes"));
+			vector lpos = '1 0 0' * (cpos_x + card_w * 0.5 - stringwidth(vlbl, FALSE) * sbar_fontsize_x * 0.5) + '0 1 0' * (cpos_y + card_h + 6);
+			drawstring(lpos, vlbl, sbar_fontsize, (i == map_vote_ownvote ? '1 0.85 0' : '1 1 1'), 1, VM_DRAWFLAG_NORMAL);
+		}
+		mouse_enable("");
+		input_event_callback = map_vote_input_event;
+		return;
+	}
 	// base for multi-column stuff...
 	ymin = pos_y;
 	if (map_vote_abstain)
 		map_vote_count -= 1;
 	
-	if (map_vote_count > 3) {
+	if (map_vote_count > 9) {
+		map_vote_columns = 4;
+	} else if (map_vote_count > 3) {
 		map_vote_columns = 3;
 	} else {
 		map_vote_columns = map_vote_count;
@@ -296,8 +339,11 @@ void(void) map_vote_init {
 	map_vote_timeout = net_read_coord();
 	if (map_vote_count <= 8)
 		map_vote_maps_mask = net_read_byte();
-	else
+	else {
 		map_vote_maps_mask = net_read_short();
+		if (map_vote_maps_mask < 0)
+			map_vote_maps_mask += 65536;
+	}
 	
 	// Assume map_vote_paklist is NULL, there should only be 1 map_vote per round
 	map_vote_paklist = NULL; // I'm still paranoid!
@@ -310,9 +356,13 @@ void(void) map_vote_init {
 			map_vote_maps[i] = map;
 			map_vote_paks[i] = pk3;
 			map_vote_pics[i] = map_pic;
-			map_vote_previews[i] = FALSE;
-			//print(strcat("RECV: ", map, " in ", pk3, "\n"));
-			map_vote_checkpic(map_pic, pk3, i);
+			if (map_vote_gametype == "Select Difficulty") {
+				map_vote_previews[i] = TRUE;
+			} else {
+				map_vote_previews[i] = FALSE;
+				//print(strcat("RECV: ", map, " in ", pk3, "\n"));
+				map_vote_checkpic(map_pic, pk3, i);
+			}
 		} else {
 			map_vote_maps[i] = str_zone_ifneeded("if-you-see-this-the-code-is-broken");
 			map_vote_paks[i] = str_zone_ifneeded("if-you-see-this-the-code-is-broken");
@@ -328,8 +378,11 @@ void(void) map_vote_update_mask {
 	oldmask = map_vote_maps_mask;
 	if (map_vote_count <= 8)
 		map_vote_maps_mask = net_read_byte();
-	else
+	else {
 		map_vote_maps_mask = net_read_short();
+		if (map_vote_maps_mask < 0)
+			map_vote_maps_mask += 65536;
+	}
 
 	// remove votes that no longer apply
 	for (i = 0, power = 1; i < map_vote_count; ++i, power *= 2)
@@ -351,6 +404,10 @@ void(void) map_vote_update_votes {
 	map_vote_ownvote = net_read_byte() - 1;
 }
 
+void(void) map_vote_remove {
+	map_vote_active = 0;
+}
+
 void(float ignore) map_vote_read {
 	float sf;
 	sf = net_read_byte();
@@ -365,6 +422,7 @@ void(float ignore) map_vote_read {
 
 	self.draw2d = map_vote_draw;
 	self.draw2dflag = 4;
+	self.entremove = map_vote_remove;
 }
 
 void(void) map_vote_picture_read {

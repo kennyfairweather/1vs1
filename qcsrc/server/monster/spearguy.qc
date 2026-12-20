@@ -31,7 +31,7 @@ void() monster_spearguy_hunt {
 	} else {
 		move_beak_simple(100 * frametime);
 		monster_common_composite_anim(MONSTER_SPEARGUY_ANIM_LEGS_IDLE, MONSTER_SPEARGUY_ANIM_TORSO_ATTACK, '11 1 1', TRUE, FALSE);
-		trace_line(self.origin, v, TRACE_MOVE_WORLDONLY, self);
+		trace_line(self.origin, v, TRACE_MOVE_NOMONSTERS, self);
 		if (trace_fraction == 1) {
 			if not(self.lip) {
 				sound(self, CHAN_WEAPON, "weapons/electro_fly.wav", VOL_BASE, ATTN_NORM);

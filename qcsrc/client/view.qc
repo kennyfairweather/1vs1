@@ -308,12 +308,14 @@ void(float w, float h) CSQC_UpdateView { //called by engine
 	}
 	self = e;
 	// draw radar
-	if (radar_show)
-		radar_view(TRUE, "");
-	else if (CVAR(cl_teamradar)) {
-		if (CVAR(cl_teamradar) == 2 || team_teams)
-		if (view_crosshair)
-			radar_view(FALSE, "");
+	if (!map_vote_active) {
+		if (radar_show)
+			radar_view(TRUE, "");
+		else if (CVAR(cl_teamradar)) {
+			if (CVAR(cl_teamradar) == 2 || team_teams)
+			if (view_crosshair)
+				radar_view(FALSE, "");
+		}
 	}
 	if (view_observer_status)
 		view_crosshair = FALSE;
@@ -345,7 +347,7 @@ void(float w, float h) CSQC_UpdateView { //called by engine
 			#undef SPIDER_CROSS
 		}
 	} else {
-		if (CVAR(viewsize) < 120)
+		if (CVAR(viewsize) < 120 && (!map_vote_active || sbar_showscores))
 			sbar_draw();
 
 		// crosshair goes VERY LAST

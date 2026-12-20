@@ -5,6 +5,7 @@ string map_vote_message;
 
 float map_vote_count;
 float map_vote_count_real;
+float map_vote_diff_stage;
 string map_vote_maps[MAP_VOTE_COUNT];
 string map_vote_pictures[MAP_VOTE_COUNT];
 float map_vote_maps_suggested[MAP_VOTE_COUNT];
@@ -174,7 +175,7 @@ float(entity to, float sf) map_vote_send {
 	net_write_byte(MSG_ENTITY, sf);
 	if (sf & 1) {
 		// flag 1 == initialization
-		net_write_string(MSG_ENTITY, game_type_name_long(game_type_current()));
+		net_write_string(MSG_ENTITY, map_vote_diff_stage ? "Select Difficulty" : game_type_name_long(game_type_current()));
 		net_write_byte(MSG_ENTITY, map_vote_count);
 		net_write_byte(MSG_ENTITY, map_vote_abstain);
 		net_write_byte(MSG_ENTITY, map_vote_detail);
@@ -189,6 +190,10 @@ float(entity to, float sf) map_vote_send {
 				if (map_vote_abstain && i == map_vote_count - 1) {
 					net_write_string(MSG_ENTITY, ""); // abstain needs no text
 					net_write_string(MSG_ENTITY, ""); // abstain needs no pack
+				} else if (map_vote_diff_stage) {
+					net_write_string(MSG_ENTITY, map_vote_maps[i]);
+					net_write_string(MSG_ENTITY, map_vote_pictures[i]);
+					net_write_string(MSG_ENTITY, "");
 				} else {
 					net_write_string(MSG_ENTITY, plugin_map_vote_send_map_name_mod(map_vote_maps[i]));
 					picfile = map_vote_pictures[i];
@@ -237,13 +242,57 @@ void(entity voter) map_vote_touch_votes {
 	map_vote_ent.SendFlags |= 4;
 }
 
+void() map_vote_start_difficulty {
+	float i;
+	map_vote_diff_stage = 1;
+	CLIENT_FOR_EACH_REAL(other)
+		other.mapvote = 0;
+
+	for (i = 0; i < MAP_VOTE_COUNT; ++i) {
+		str_unzone_ifneeded(map_vote_maps[i]);
+		str_unzone_ifneeded(map_vote_pictures[i]);
+		map_vote_maps[i] = "";
+		map_vote_pictures[i] = "";
+		map_vote_votes[i] = 0;
+	}
+	map_vote_maps[0] = str_zone_ifneeded("EASY");
+	map_vote_maps[1] = str_zone_ifneeded("MEDIUM");
+	map_vote_maps[2] = str_zone_ifneeded("HARD");
+	map_vote_maps[3] = str_zone_ifneeded("INSANE");
+	map_vote_pictures[0] = str_zone_ifneeded("gfx/coop_diff_0");
+	map_vote_pictures[1] = str_zone_ifneeded("gfx/coop_diff_1");
+	map_vote_pictures[2] = str_zone_ifneeded("gfx/coop_diff_2");
+	map_vote_pictures[3] = str_zone_ifneeded("gfx/coop_diff_3");
+	map_vote_count = 4;
+	map_vote_count_real = 4;
+	map_vote_abstain = 0;
+	map_vote_detail = 1;
+	map_vote_keeptwotime = 0;
+	map_vote_timeout = time + max(5, cvar("g_coop_difficulty_vote_timeout"));
+	map_vote_message = "Select Difficulty!";
+	map_vote_spawn();
+}
+
 float(float mappos) map_vote_finished {
 	CLIENT_FOR_EACH_REAL(other)
 		client_fix_cvars(other);
 
 	remove(map_vote_ent);
 	map_vote_ent = NULL;
+	if (map_vote_diff_stage) {
+		map_vote_diff_stage = 0;
+		cvar_set("g_monster_difficulty", ftos(mappos));
+		cvar_set("skill", ftos(mappos));
+		bprint("^2Selected difficulty: ^3", map_vote_maps[mappos], "^7\n");
+		map_change();
+		map_already_changed = TRUE;
+		return TRUE;
+	}
 	map_next_set(map_vote_maps[mappos]);
+	if (game_type == GAME_TYPE_COOP && cvar("g_coop_difficulty_vote")) {
+		map_vote_start_difficulty();
+		return TRUE;
+	}
 	RM({
 		map_vote_clear_all_votes();
 		if (rm_game_type_vote(map_vote_maps[mappos]))

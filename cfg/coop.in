@@ -5,6 +5,9 @@ set g_coop_monster_factor 0.5
 set g_coop_monster_base 1
 set g_coop_item_share 0.2
 set g_coop_item_share_distance 500
+set g_coop_always_mapvote 0 "1 = always show end-of-round map vote instead of following campaign nextmap"
+set g_coop_difficulty_vote 0 "1 = show difficulty vote after map selection in coop"
+set g_coop_difficulty_vote_timeout 15 "timeout in seconds for the coop difficulty vote"
 set coop_inherit "single"
 set coop_g_weapon_stay 2
 set coop_g_pickup_respawntimejitter_powerup 0

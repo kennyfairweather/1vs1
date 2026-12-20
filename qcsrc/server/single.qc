@@ -42,7 +42,7 @@ void(void) single_endlevel {
 			single_monsters_total += e.dmg;
 		}
 	}
-	if (self.netname != "") {
+	if (self.netname != "" && !cvar("g_coop_always_mapvote")) {
 		cvar_set("nextmap", self.netname);
 		campaign_map_transition = TRUE;
 	}
@@ -233,7 +233,7 @@ float(float f) single_slowmo_update_mod {
 void(void) single_init {
 	hint_add("You can save/load game at any moment.");
 	single_skill_save = vm_cvar("skill");
-	vm_cvar_set("skill", "2");
+	vm_cvar_set("skill", ftos(bound(0, floor(cvar("g_monster_difficulty")), 3)));
 	vm_cvar_set("deathmatch", "0");
 	if (game_type == GAME_TYPE_COOP)
 		vm_cvar_set("coop", "1");

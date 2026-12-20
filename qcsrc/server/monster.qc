@@ -184,7 +184,8 @@ entity(float distance, float heardistance, float fov_factor, float attack_delay,
 
 		self.think = self.weapon_think;
 		self.enemy = p;
-		self.attack_finished_single = time + random() * attack_delay_jitter + attack_delay;
+		float diff_delay_scale = 1 / max(monster_difficulty, 0.5);
+		self.attack_finished_single = time + (random() * attack_delay_jitter + attack_delay) * diff_delay_scale;
 		self.think();
 		if (time > notice_sound_finished) {
 			monster_sound(self, self.noise1, FALSE);
@@ -425,7 +426,7 @@ vector(float _speed, float blend_factor, float rushdistance) monster_move_walk {
 		vector eo = ENTITY_CENTER(self.enemy);
 		vector o = ENTITY_CENTER(self);
 		if (rushdistance > vlen(o - eo)) {
-			trace_line(o, eo, TRACE_MOVE_WORLDONLY, self);
+			trace_line(o, eo, TRACE_MOVE_NOMONSTERS, self);
 			if (trace_fraction == 1) {
 				v = normalize(eo - o);
 				v_z = 0;
@@ -918,7 +919,7 @@ void spawnfunc_monster_group() {
 vector monster_look_to_end;
 float(entity _enemy) monster_look_to {
 	monster_look_to_end = monster_checkpoint(self.enemy);
-	trace_line(self.origin + self.view_ofs, monster_look_to_end, TRACE_MOVE_WORLDONLY, NULL);
+	trace_line(self.origin + self.view_ofs, monster_look_to_end, TRACE_MOVE_NOMONSTERS, NULL);
 	if (trace_fraction == 1)
 		return TRUE;
 

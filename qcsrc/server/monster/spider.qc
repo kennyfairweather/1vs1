@@ -33,7 +33,7 @@ void(void) monster_spider_hunt {
 		dofire = FALSE;
 		if (self.attack_finished_single < time)
 		if (f < 400) {
-			trace_line(org, ENTITY_CENTER(self.enemy), TRACE_MOVE_WORLDONLY, self);
+			trace_line(org, ENTITY_CENTER(self.enemy), TRACE_MOVE_NOMONSTERS, self);
 			if (trace_fraction == 1)
 				dofire = TRUE;
 		}
