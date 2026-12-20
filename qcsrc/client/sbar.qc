@@ -2183,6 +2183,7 @@ void(void) sbar_draw {
 		if (coop_diff_banner_state != cdiff_b) {
 			coop_diff_banner_state = cdiff_b;
 			coop_diff_banner_start = time;
+			localcmd(strcat("\nplay2 announcer/male/coop_diff_", ftos(cdiff_b - 1), ".wav\n"));
 		}
 		float elapsed = time - coop_diff_banner_start;
 		if (elapsed >= 0 && elapsed < 3.4) {
