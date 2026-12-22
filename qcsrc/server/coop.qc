@@ -237,7 +237,7 @@ void(void) coop_init {
 	single_init();
 	score_generic();
 	SP_STATUS = score_register("status", 0);
-	SP_REVIVALS = score_register("revivals", 0);
+	SP_REVIVALS = score_register("revs", 0);
 	CVAR_CACHE(g_coop_monster_factor);
 	CVAR_CACHE(g_coop_monster_base);
 	CVAR_CACHE(g_coop_item_share);
