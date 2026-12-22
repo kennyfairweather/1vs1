@@ -27,8 +27,12 @@ void(void) spectator_note_message {
 	}
 	s = strcat(s, "\n^1Game type is ^3{2}");
 	self.target2 = game_type_title;
-	if (other.team <= 0)
-		s = strcat(s, "\n^1Press ^3{+jump}^1 to join");
+	if (other.team <= 0) {
+		if (game_type == GAME_TYPE_COOP)
+			s = strcat(s, "\n^1Press ^3ENTER^1 or ^3{+jump}^1 to join");
+		else
+			s = strcat(s, "\n^1Press ^3{+jump}^1 to join");
+	}
 
 	self.message = s;
 }

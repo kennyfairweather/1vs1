@@ -730,10 +730,13 @@ void() player_effects {
 
 void(entity player) player_to_spec {
 	if (player.classname == "player" || (player.classname == "spectator" && player.team >= 0))
-	if not(g_campaign)
-	if not(plugin_forbid_specatators()) {
+	if not(g_campaign) {
 		entity oldself = self;
 		self = player;
+		if (plugin_forbid_specatators()) {
+			self = oldself;
+			return;
+		}
 		player_clear(FALSE);
 		player_body_remove();
 		player.classname = "observer";

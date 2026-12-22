@@ -110,6 +110,16 @@ void() single_client_parms_new {
 	parm13 = player_start_weapons_extra;
 }
 
+.float coop_saved_valid;
+.float coop_saved_health;
+.float coop_saved_armor;
+.float coop_saved_shells;
+.float coop_saved_nails;
+.float coop_saved_rockets;
+.float coop_saved_cells;
+.float coop_saved_weapons;
+.float coop_saved_weapons_extra;
+
 void() single_client_parms_change {
 	if (self.classname == "player" && (self.deadflag == DEAD_NO || campaign_won)) {
 		parm5 = self.health;
@@ -121,6 +131,16 @@ void() single_client_parms_change {
 		parm11 = self.weapons;
 		parm12 = TRUE;
 		parm13 = self.weapons_extra;
+	} else if (self.coop_saved_valid) {
+		parm5 = self.coop_saved_health;
+		parm6 = self.coop_saved_armor;
+		parm7 = self.coop_saved_shells;
+		parm8 = self.coop_saved_nails;
+		parm9 = self.coop_saved_rockets;
+		parm10 = self.coop_saved_cells;
+		parm11 = self.coop_saved_weapons;
+		parm12 = TRUE;
+		parm13 = self.coop_saved_weapons_extra;
 	} else {
 		single_client_parms_new();
 	}
@@ -138,12 +158,25 @@ void() single_client_parms_decode {
 		self.weapons = parm11;
 		self.default_equip = FALSE;
 		self.weapons_extra = parm13;
+		self.coop_saved_valid = TRUE;
+		self.coop_saved_health = parm5;
+		self.coop_saved_armor = parm6;
+		self.coop_saved_shells = parm7;
+		self.coop_saved_nails = parm8;
+		self.coop_saved_rockets = parm9;
+		self.coop_saved_cells = parm10;
+		self.coop_saved_weapons = parm11;
+		self.coop_saved_weapons_extra = parm13;
 	} else {
 		self.default_equip = TRUE; //Hack for force default equip
+		self.coop_saved_valid = FALSE;
 	}
 }
 
 float(void) single_forbid_spectators {
+	if (game_type == GAME_TYPE_COOP)
+		return FALSE;
+
 	if not(self.default_equip) //For just connected players who carried equip from previous level
 		return TRUE;
 
@@ -164,6 +197,25 @@ var float(void) single_player_equip_handle_next;
 float(void) single_player_equip_handle {
 	if (self.default_equip)
 		return single_player_equip_handle_next();
+
+	if (self.coop_saved_valid) {
+		self.health = self.coop_saved_health;
+		self.armorvalue = self.coop_saved_armor;
+		self.ammo_shells = max(self.coop_saved_shells, player_start_ammo_shells);
+		self.ammo_nails = max(self.coop_saved_nails, player_start_ammo_nails);
+		self.ammo_rockets = max(self.coop_saved_rockets, player_start_ammo_rockets);
+		self.ammo_cells = max(self.coop_saved_cells, player_start_ammo_cells);
+		self.weapons = self.coop_saved_weapons | player_start_weapons;
+		self.weapons_extra = self.coop_saved_weapons_extra | player_start_weapons_extra;
+		self.coop_saved_valid = FALSE;
+	} else {
+		self.ammo_shells = max(self.ammo_shells, player_start_ammo_shells);
+		self.ammo_nails = max(self.ammo_nails, player_start_ammo_nails);
+		self.ammo_rockets = max(self.ammo_rockets, player_start_ammo_rockets);
+		self.ammo_cells = max(self.ammo_cells, player_start_ammo_cells);
+		self.weapons |= player_start_weapons;
+		self.weapons_extra |= player_start_weapons_extra;
+	}
 
 	registercvar("_autosave_skip", "0");
 	if (game_type == GAME_TYPE_SINGLE)

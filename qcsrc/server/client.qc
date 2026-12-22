@@ -286,7 +286,7 @@ void(void) client_killindicator_think {
 
 void(float destteam) client_team_change_kill {
 	if not(self.killindicator) {
-		if (g_balance_kill_delay <= 0 || self.classname != "player" || self.deadflag != DEAD_NO || team_fast_switch_allowed(self, destteam)) {
+		if (g_balance_kill_delay <= 0 || self.classname != "player" || self.deadflag != DEAD_NO || (destteam == -2 && game_type == GAME_TYPE_COOP) || team_fast_switch_allowed(self, destteam)) {
 			client_kill_now(self, destteam);
 		} else {
 			self.killindicator = spawn();
@@ -598,7 +598,7 @@ void(void) client_pre_think { //called by engine
 			self.stat_map_starttime = map_starttime;
 	}
 	self.stat_leadlimit = score_leadlimit;
-	self.stat_coop_difficulty = (game_type == GAME_TYPE_COOP || game_type == GAME_TYPE_SINGLE) ? (bound(0, floor(cvar("g_monster_difficulty")), 3) + 1) : 0;
+	self.stat_coop_difficulty = (!map_intermission_running && !map_finished && (game_type == GAME_TYPE_COOP || game_type == GAME_TYPE_SINGLE)) ? (bound(0, floor(cvar("g_monster_difficulty")), 3) + 1) : 0;
 	if (spectator_block && frametime)
 		// WORKAROUND: only use dropclient in server frames (frametime set). Never use it in cl_movement frames (frametime zero).
 		client_check_spectator_block();

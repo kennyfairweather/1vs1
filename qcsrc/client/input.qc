@@ -17,6 +17,12 @@ float CSQC_InputEvent(float input_type, float primary, float secondary) {
 		GUI_Show(GUI_GAMEMENU);
 		return TRUE;
 	}
+	if (input_type == 0)
+	if (primary == VM_K_ENTER || primary == VM_K_KP_ENTER)
+	if (game_type == GAME_TYPE_COOP && (view_observer_status || view_spectatee_status) && !intermission && !map_vote_active) {
+		localcmd("\ncmd join\n");
+		return TRUE;
+	}
 	return skip;
 }
 
