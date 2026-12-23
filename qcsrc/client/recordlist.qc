@@ -148,7 +148,7 @@ void() recordstats_refresh {
 	str_unzone_ifneeded(recordstats_chunk_end);
 	recordstats_chunk_end = "";
 	recordstats_request_chunk(0);
-	if (recordstats_selected_player >= 0 || recordstats_selected_type > 0)
+	if (game_type == GAME_TYPE_CTS || recordstats_selected_player >= 0 || recordstats_selected_type > 0)
 		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, recordstats_selected_type);
 }
 
@@ -195,7 +195,7 @@ void(float player_idx, float pos_filter, float type_filter) recordfilter_set {
 	str_unzone_ifneeded(recordfilter_chunk_end);
 	recordfilter_chunk_end = "";
 	recordfilter_last_request = 0;
-	if (player_idx < 0 && type_filter <= 0) {
+	if (game_type != GAME_TYPE_CTS && player_idx < 0 && type_filter <= 0) {
 		recordfilter_chunk_expected = -1;
 		return;
 	}
@@ -204,7 +204,7 @@ void(float player_idx, float pos_filter, float type_filter) recordfilter_set {
 }
 
 float() recordfilter_active {
-	return (recordstats_selected_player >= 0 || recordstats_selected_type > 0);
+	return (game_type == GAME_TYPE_CTS || recordstats_selected_player >= 0 || recordstats_selected_type > 0);
 }
 
 float() recordfilter_size {
