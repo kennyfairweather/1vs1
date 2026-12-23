@@ -260,6 +260,190 @@ float(float f) race_angle_norm {
 	return f;
 }
 
+float(float f) race_yaw_to_con_x {
+	f = race_angle_norm(f);
+	float w = CVAR(vid_conwidth);
+	if (f <= -89) return 0;
+	if (f >= 89) return w;
+	float half_fov = max(10, ((view_fovx > 0) ? view_fovx : 90) * 0.5);
+	float x = (w * 0.5) * (1 + tan(f * MATH_DEG2RAD) / tan(half_fov * MATH_DEG2RAD));
+	return bound(0, x, w);
+}
+
+void(float x1, float x2, float y, float h, vector col, float alpha) race_draw_hbar {
+	if (x2 <= x1) return;
+	vector p, sz;
+	p_x = x1; p_y = y; p_z = 0;
+	sz_x = x2 - x1; sz_y = h; sz_z = 0;
+	drawfill(p, sz, col, alpha, VM_DRAWFLAG_NORMAL);
+}
+
+void(float cx, float y, float sz, vector col, float alpha, float dir_up) race_draw_chevron {
+	vector p;
+	p_x = cx; p_y = y; p_z = 0;
+	R_BeginPolygon("", VM_DRAWFLAG_NORMAL);
+	if (dir_up) {
+		R_PolygonVertex(p, '0 0 0', col, alpha);
+		R_PolygonVertex(p + '-0.55 1 0' * sz, '0 0 0', col, alpha);
+		R_PolygonVertex(p + '0.55 1 0' * sz, '0 0 0', col, alpha);
+	} else {
+		R_PolygonVertex(p + '-0.55 0 0' * sz, '0 0 0', col, alpha);
+		R_PolygonVertex(p + '0.55 0 0' * sz, '0 0 0', col, alpha);
+		R_PolygonVertex(p + '0 1 0' * sz, '0 0 0', col, alpha);
+	}
+	R_EndPolygon();
+}
+
+void(float mode, float diffangle, float moveangle) race_sbar_draw_strafe_advanced {
+	float speed = vlen(race_velocity - '0 0 1' * race_velocity_z);
+	if (speed < 1) return;
+
+	float dt = (physics_frametime > 0 && physics_frametime < 0.2) ? physics_frametime : ((server_ticrate > 0) ? server_ticrate : 0.008);
+	float onground = (physics_flags & FLAG_ONGROUND);
+	float wishspeed = sv_maxspeed * (physics_crouch ? 0.5 : 1) * physics_maxspeedmod;
+	float accel;
+	float v_eff = speed;
+
+	if (onground) {
+		accel = sv_accelerate;
+		v_eff = max(1, speed * max(0, 1 - sv_friction * dt));
+	} else {
+		if (race_movement_y != 0 && race_movement_x == 0 && sv_maxairstrafespeed > 0) {
+			wishspeed = min(wishspeed, sv_maxairstrafespeed);
+			accel = (sv_airstrafeaccelerate > 0) ? sv_airstrafeaccelerate : sv_airaccelerate;
+		} else {
+			accel = sv_airaccelerate;
+		}
+	}
+
+	float add_max = accel * dt * wishspeed;
+	float theta_min = acos(bound(-1, wishspeed / v_eff, 1)) * MATH_RAD2DEG;
+	float theta_opt = acos(bound(-1, (wishspeed - add_max) / v_eff, 1)) * MATH_RAD2DEG;
+	float theta_zero = acos(bound(-1, -add_max / (2 * v_eff), 1)) * MATH_RAD2DEG;
+	if (theta_opt < theta_min) theta_opt = theta_min;
+
+	// Compute real-time acceleration efficiency %
+	float abs_diff = fabs(diffangle);
+	float cur_dot = v_eff * cos(abs_diff * MATH_DEG2RAD);
+	float cur_add = bound(0, wishspeed - cur_dot, add_max);
+	float cur_new_v = sqrt(max(0, v_eff * v_eff + 2 * v_eff * cur_add * cos(abs_diff * MATH_DEG2RAD) + cur_add * cur_add));
+	float cur_gain = cur_new_v - v_eff;
+
+	float opt_dot = v_eff * cos(theta_opt * MATH_DEG2RAD);
+	float opt_add = bound(0, wishspeed - opt_dot, add_max);
+	float opt_new_v = sqrt(max(0, v_eff * v_eff + 2 * v_eff * opt_add * cos(theta_opt * MATH_DEG2RAD) + opt_add * opt_add));
+	float max_gain = opt_new_v - v_eff;
+	float eff_pct = (max_gain > 0.0001) ? bound(0, (cur_gain / max_gain) * 100, 100) : 0;
+
+	float cx = CVAR(vid_conwidth) * 0.5;
+	float cy = CVAR(vid_conheight) * 0.5;
+	float y = cy - CVAR(cl_cts_strafe_helper_position);
+	float h = max(6, CVAR(cl_cts_strafe_helper_height));
+
+	// Mode 4: Minimalist Crosshair Chevrons (exact optimal left/right target markers)
+	if (mode == 4) {
+		float rx = race_yaw_to_con_x(diffangle + theta_opt);
+		float lx = race_yaw_to_con_x(diffangle - theta_opt);
+		float err = fabs(abs_diff - theta_opt);
+		vector col;
+		if (cur_gain <= 0)
+			col = '1 0.2 0.15';
+		else if (err <= 2.5)
+			col = '0.2 1 0.35';
+		else if (abs_diff >= theta_min && abs_diff <= theta_opt + 14)
+			col = '1 0.85 0.2';
+		else
+			col = '0.95 0.45 0.15';
+
+		float csz = max(7, h * 0.48);
+		race_draw_chevron(rx, cy - csz - 6, csz, col, 0.9, FALSE);
+		race_draw_chevron(lx, cy - csz - 6, csz, col, 0.9, FALSE);
+		// Subtle center reference tick
+		race_draw_hbar(cx - 1, cx + 1, cy - csz - 8, csz + 3, '1 1 1', 0.55);
+		return;
+	}
+
+	// Shared pitch-independent CGaz / Xonotic bar geometry
+	float x_l_over  = race_yaw_to_con_x(diffangle - 135);
+	float x_l_zero  = race_yaw_to_con_x(diffangle - theta_zero);
+	float x_l_opt   = race_yaw_to_con_x(diffangle - theta_opt);
+	float x_l_min   = race_yaw_to_con_x(diffangle - theta_min);
+	float x_r_min   = race_yaw_to_con_x(diffangle + theta_min);
+	float x_r_opt   = race_yaw_to_con_x(diffangle + theta_opt);
+	float x_r_zero  = race_yaw_to_con_x(diffangle + theta_zero);
+	float x_r_over  = race_yaw_to_con_x(diffangle + 135);
+
+	// Mode 2: Classic Q3 Defrag CGaz
+	if (mode == 2) {
+		// Dead zone background (between -theta_min and +theta_min)
+		race_draw_hbar(x_l_min, x_r_min, y, h, '0.05 0.05 0.08', 0.28);
+		// Sweet-spot ramp (theta_min -> theta_opt): bright gold/green
+		race_draw_hbar(x_l_opt, x_l_min, y, h, '0.95 0.85 0.15', 0.45);
+		race_draw_hbar(x_r_min, x_r_opt, y, h, '0.95 0.85 0.15', 0.45);
+		// Good accel / turning zone (theta_opt -> theta_zero): cyan/green
+		race_draw_hbar(x_l_zero, x_l_opt, y, h, '0.15 0.85 0.55', 0.35);
+		race_draw_hbar(x_r_opt, x_r_zero, y, h, '0.15 0.85 0.55', 0.35);
+		// Over-turn / decel zone (> theta_zero): red
+		race_draw_hbar(x_l_over, x_l_zero, y, h, '0.95 0.18 0.15', 0.32);
+		race_draw_hbar(x_r_zero, x_r_over, y, h, '0.95 0.18 0.15', 0.32);
+		// Crisp optimal angle edge markers
+		race_draw_hbar(x_l_opt - 1, x_l_opt + 1, y - 2, h + 4, '0.3 1 0.4', 0.95);
+		race_draw_hbar(x_r_opt - 1, x_r_opt + 1, y - 2, h + 4, '0.3 1 0.4', 0.95);
+		// Center crosshair hairline
+		race_draw_hbar(cx - 0.75, cx + 0.75, y - 3, h + 6, '1 1 1', 0.75);
+		// Velocity direction chevron underneath
+		float vdiff = race_angle_norm(view_angles_y - moveangle);
+		if (fabs(vdiff) < 89)
+			race_draw_chevron(race_yaw_to_con_x(vdiff), y + h + 2, max(6, h * 0.4), '1 1 1', 0.7, TRUE);
+		return;
+	}
+
+	// Mode 3: Xonotic-style StrafeHUD (framed bar + optimal band + ground/air tint + live accel %)
+	float bar_l = cx - CVAR(vid_conwidth) * 0.32;
+	float bar_r = cx + CVAR(vid_conwidth) * 0.32;
+	// Subtle dark backdrop frame
+	race_draw_hbar(bar_l, bar_r, y, h, '0.03 0.04 0.06', 0.45);
+	// Clamp all zone draws inside [bar_l, bar_r]
+	vector accel_col = onground ? '0.45 0.55 1.0' : '0.15 0.85 0.95';
+	race_draw_hbar(bound(bar_l, x_l_over, bar_r), bound(bar_l, x_l_zero, bar_r), y, h, '0.95 0.2 0.15', 0.45);
+	race_draw_hbar(bound(bar_l, x_r_zero, bar_r), bound(bar_l, x_r_over, bar_r), y, h, '0.95 0.2 0.15', 0.45);
+	race_draw_hbar(bound(bar_l, x_l_zero, bar_r), bound(bar_l, x_l_opt, bar_r), y, h, accel_col, 0.40);
+	race_draw_hbar(bound(bar_l, x_r_opt, bar_r), bound(bar_l, x_r_zero, bar_r), y, h, accel_col, 0.40);
+	// Optimal sweet-spot band (+/- 2 deg around theta_opt)
+	float x_l_opt_lo = bound(bar_l, race_yaw_to_con_x(diffangle - (theta_opt + 2)), bar_r);
+	float x_l_opt_hi = bound(bar_l, race_yaw_to_con_x(diffangle - max(theta_min, theta_opt - 2)), bar_r);
+	float x_r_opt_lo = bound(bar_l, race_yaw_to_con_x(diffangle + max(theta_min, theta_opt - 2)), bar_r);
+	float x_r_opt_hi = bound(bar_l, race_yaw_to_con_x(diffangle + (theta_opt + 2)), bar_r);
+	race_draw_hbar(x_l_opt_lo, x_l_opt_hi, y, h, '0.2 1 0.35', 0.80);
+	race_draw_hbar(x_r_opt_lo, x_r_opt_hi, y, h, '0.2 1 0.35', 0.80);
+	// Crisp optimal vertical ticks
+	if (x_l_opt >= bar_l && x_l_opt <= bar_r)
+		race_draw_hbar(x_l_opt - 1, x_l_opt + 1, y - 3, h + 6, '1 1 1', 0.95);
+	if (x_r_opt >= bar_l && x_r_opt <= bar_r)
+		race_draw_hbar(x_r_opt - 1, x_r_opt + 1, y - 3, h + 6, '1 1 1', 0.95);
+	// Center crosshair tick
+	race_draw_hbar(cx - 1, cx + 1, y - 4, h + 8, '1 0.95 0.3', 0.9);
+	// Velocity direction arrow
+	float vdiff3 = race_angle_norm(view_angles_y - moveangle);
+	if (fabs(vdiff3) < 89) {
+		float vx = bound(bar_l, race_yaw_to_con_x(vdiff3), bar_r);
+		race_draw_chevron(vx, y + h + 2, max(6, h * 0.42), '1 1 1', 0.85, TRUE);
+	}
+	// Live Accel Efficiency % readout below bar
+	vector ecol = (eff_pct >= 90) ? '0.25 1 0.4' : ((eff_pct >= 60) ? '1 0.85 0.2' : '1 0.3 0.25');
+	string elbl = strcat(ftos(rint(eff_pct)), "%");
+	float oldfont = drawfont;
+	drawfont = sbar_font;
+	vector esz = '11 11 0';
+	float ew = stringwidth(elbl, FALSE) * esz_x;
+	vector epos;
+	epos_x = cx - ew * 0.5;
+	epos_y = y + h + 11;
+	epos_z = 0;
+	drawstring(epos, elbl, esz, ecol, 0.9, VM_DRAWFLAG_NORMAL);
+	drawfont = oldfont;
+}
+
 float(float f) race_angle_to_con_x {
 	f = race_angle_norm(f);
 	if (f <= -90)
@@ -347,18 +531,23 @@ void(void) race_sbar_draw {
 						wishangle += 90;
 				}
 				diffangle = race_angle_norm(wishangle - moveangle);
-				float strafeangle = race_angle_norm(race_strafe_angle(diffangle));
-				vector v1, v2;
-				v1_x = race_angle_to_con_x(diffangle + strafeangle);
-				v1_y = CVAR(vid_conheight) * 0.5 - CVAR(cl_cts_strafe_helper_position);
-				v1_z = 0;
-				v2_x = max(0, race_angle_to_con_x(diffangle + 90) - v1_x);
-				v2_y = CVAR(cl_cts_strafe_helper_height);
-				v2_z = 0;
-				drawfill(v1, v2, CVAR(cl_cts_strafe_helper_color), 0.25, VM_DRAWFLAG_NORMAL);
-				v1_x = race_angle_to_con_x(diffangle - 90);
-				v2_x = max(0, race_angle_to_con_x(diffangle - strafeangle) - v1_x);
-				drawfill(v1, v2, CVAR(cl_cts_strafe_helper_color), 0.25, VM_DRAWFLAG_NORMAL);
+				float strafe_mode = floor(CVAR(cl_cts_strafe_helper));
+				if (strafe_mode >= 2 && strafe_mode <= 4) {
+					race_sbar_draw_strafe_advanced(strafe_mode, diffangle, moveangle);
+				} else {
+					float strafeangle = race_angle_norm(race_strafe_angle(diffangle));
+					vector v1, v2;
+					v1_x = race_angle_to_con_x(diffangle + strafeangle);
+					v1_y = CVAR(vid_conheight) * 0.5 - CVAR(cl_cts_strafe_helper_position);
+					v1_z = 0;
+					v2_x = max(0, race_angle_to_con_x(diffangle + 90) - v1_x);
+					v2_y = CVAR(cl_cts_strafe_helper_height);
+					v2_z = 0;
+					drawfill(v1, v2, CVAR(cl_cts_strafe_helper_color), 0.25, VM_DRAWFLAG_NORMAL);
+					v1_x = race_angle_to_con_x(diffangle - 90);
+					v2_x = max(0, race_angle_to_con_x(diffangle - strafeangle) - v1_x);
+					drawfill(v1, v2, CVAR(cl_cts_strafe_helper_color), 0.25, VM_DRAWFLAG_NORMAL);
+				}
 			}
 			if (CVAR(cl_cts_strafe_helper_velocity_direction)) {
 				diffangle = race_angle_norm(view_angles_y - moveangle);
