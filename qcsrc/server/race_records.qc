@@ -1152,8 +1152,45 @@ void(float i, float j) race_stats_swap {
 	tf = race_stats_total[i]; race_stats_total[i] = race_stats_total[j]; race_stats_total[j] = tf;
 }
 
+string race_stats_scan_rpath;
+void(string k, string v) race_stats_scan_cb {
+	if not(race_records_check_key(k, "time")) return;
+	float t = stof(v);
+	if (t <= 0) return;
+
+	float slash = strstrofs(k, "/", 0);
+	if (slash <= 0) return;
+	float rlen = strlen(race_stats_scan_rpath);
+	if (str_sub(k, slash, rlen) != race_stats_scan_rpath) return;
+
+	string base = str_sub(k, 0, strlen(k) - 4);
+	string rem = str_sub(base, slash + rlen, -1);
+	float j = (rem == "") ? 0 : floor(stof(str_sub(rem, 0, strlen(rem) - 1)));
+	if (j < 0 || j > 9) return;
+
+	string id = db_get(db_server, strcat(base, "id"));
+	string n, pk;
+	if (id != "") {
+		n = db_get(db_server, strcat("raceid2n/", id));
+		if (n == "") n = db_get(db_server, strcat(base, "netname"));
+		pk = strcat("id:", id);
+	} else {
+		n = db_get(db_server, strcat(base, "netname"));
+		if (n == "") return;
+		pk = strcat("n:", n);
+	}
+	float idx = race_stats_find_or_add(pk, n);
+	if (idx >= 0) {
+		race_stats_pts[idx] += (10 - j);
+		if (j == 0) race_stats_c1[idx] += 1;
+		else if (j == 1) race_stats_c2[idx] += 1;
+		else if (j == 2) race_stats_c3[idx] += 1;
+		race_stats_total[idx] += 1;
+	}
+}
+
 void(void) race_records_build_stats {
-	float i, j, idx;
+	float i, j;
 	for (i = 0; i < race_stats_count; i++) {
 		str_unzone_ifneeded(race_stats_key[i]);
 		str_unzone_ifneeded(race_stats_name[i]);
@@ -1166,65 +1203,9 @@ void(void) race_records_build_stats {
 	race_stats_chunks = buf_create();
 	race_stats_ready = TRUE;
 
-	string rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
-	map_info_enumerate();
-	map_info_filter_game_type(MAP_INFO_TYPE_CTS, map_info_required_flags(), map_info_forbidden_flags(), 1);
-	string m, s, p, id, n, k;
-	float t;
-	for (i = 0; i < map_info_count; ++i) {
-		m = map_info_glob_item(map_info_filter_list_lookup(i));
-		if (m == mapname) {
-			for (j = 0; j < 10; ++j) {
-				if (race_records_time[j] <= 0)
-					break;
-				id = race_records_id[j];
-				n = race_records_name[j];
-				if (id != "") {
-					string nm = db_get(db_server, strcat("raceid2n/", id));
-					if (nm != "") n = nm;
-					k = strcat("id:", id);
-				} else {
-					if (n == "") continue;
-					k = strcat("n:", n);
-				}
-				idx = race_stats_find_or_add(k, n);
-				if (idx >= 0) {
-					race_stats_pts[idx] += (10 - j);
-					if (j == 0) race_stats_c1[idx] += 1;
-					else if (j == 1) race_stats_c2[idx] += 1;
-					else if (j == 2) race_stats_c3[idx] += 1;
-					race_stats_total[idx] += 1;
-				}
-			}
-			continue;
-		}
-		s = strcat(m, rpath);
-		for (j = 0; j < 10; ++j) {
-			p = (j > 0) ? strcat(ftos(j), "/") : "";
-			t = stof(db_get(db_server, strcat(s, p, "time")));
-			if (t <= 0)
-				break;
-			id = db_get(db_server, strcat(s, p, "id"));
-			if (id != "") {
-				n = db_get(db_server, strcat("raceid2n/", id));
-				if (n == "") n = db_get(db_server, strcat(s, p, "netname"));
-				k = strcat("id:", id);
-			} else {
-				n = db_get(db_server, strcat(s, p, "netname"));
-				if (n == "") continue;
-				k = strcat("n:", n);
-			}
-			idx = race_stats_find_or_add(k, n);
-			if (idx >= 0) {
-				race_stats_pts[idx] += (10 - j);
-				if (j == 0) race_stats_c1[idx] += 1;
-				else if (j == 1) race_stats_c2[idx] += 1;
-				else if (j == 2) race_stats_c3[idx] += 1;
-				race_stats_total[idx] += 1;
-			}
-		}
-	}
-	map_info_clear_temps();
+	race_records_save();
+	race_stats_scan_rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
+	db_for_each_key_like(db_server, race_stats_scan_rpath, "", race_stats_scan_cb);
 
 	// Sort descending by points (tie-break: c1, c2, c3)
 	for (i = 0; i < race_stats_count; i++) {
@@ -1300,6 +1281,54 @@ void(entity cl, float chunk_idx) race_records_send_stats_chunk {
 		net_write_string(MSG_ONE, "");
 }
 
+string race_filter_target_key;
+float race_filter_pos;
+float race_filter_out_buf;
+string race_filter_chunk_acc;
+
+void(string k, string v) race_filter_scan_cb {
+	if not(race_records_check_key(k, "time")) return;
+	float t = stof(v);
+	if (t <= 0) return;
+
+	float slash = strstrofs(k, "/", 0);
+	if (slash <= 0) return;
+	float rlen = strlen(race_stats_scan_rpath);
+	if (str_sub(k, slash, rlen) != race_stats_scan_rpath) return;
+
+	string m = str_sub(k, 0, slash);
+	string base = str_sub(k, 0, strlen(k) - 4);
+	string rem = str_sub(base, slash + rlen, -1);
+	float j = (rem == "") ? 0 : floor(stof(str_sub(rem, 0, strlen(rem) - 1)));
+	if (j < 0 || j > 9) return;
+	if (race_filter_pos >= 1 && race_filter_pos <= 10 && (j + 1) != race_filter_pos)
+		return;
+
+	string id = db_get(db_server, strcat(base, "id"));
+	string n, pk;
+	if (id != "") {
+		n = db_get(db_server, strcat("raceid2n/", id));
+		if (n == "") n = db_get(db_server, strcat(base, "netname"));
+		pk = strcat("id:", id);
+	} else {
+		n = db_get(db_server, strcat(base, "netname"));
+		if (n == "") return;
+		pk = strcat("n:", n);
+	}
+	if (pk != race_filter_target_key)
+		return;
+
+	string line = strcat(m, "\t", ftos(j + 1), "\t", time_mmssss(t), "\t", n, "\n");
+	if (strlen(race_filter_chunk_acc) + strlen(line) > 900) {
+		bufstr_add(race_filter_out_buf, race_filter_chunk_acc, TRUE);
+		str_unzone_ifneeded(race_filter_chunk_acc);
+		race_filter_chunk_acc = "";
+	}
+	string next_acc = strcat(race_filter_chunk_acc, line);
+	str_unzone_ifneeded(race_filter_chunk_acc);
+	race_filter_chunk_acc = str_zone_ifneeded(next_acc);
+}
+
 void(entity cl, float player_idx, float pos_filter, float chunk_idx) race_records_send_filter_chunk {
 	if (race_stats_dirty || !race_stats_ready)
 		race_records_build_stats();
@@ -1314,67 +1343,19 @@ void(entity cl, float player_idx, float pos_filter, float chunk_idx) race_record
 		cl.recordfilter_ready = TRUE;
 
 		if (player_idx >= 0 && player_idx < race_stats_count) {
-			string target_key = race_stats_key[player_idx];
-			string rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
-			map_info_enumerate();
-			map_info_filter_game_type(MAP_INFO_TYPE_CTS, map_info_required_flags(), map_info_forbidden_flags(), 1);
-			string m, s, p, id, n, k, chunk = "", line;
-			float i, j, j_start, j_end, t;
-			j_start = (pos_filter >= 1 && pos_filter <= 10) ? (pos_filter - 1) : 0;
-			j_end = (pos_filter >= 1 && pos_filter <= 10) ? pos_filter : 10;
-			for (i = 0; i < map_info_count; ++i) {
-				m = map_info_glob_item(map_info_filter_list_lookup(i));
-				if (m == mapname) {
-					for (j = j_start; j < j_end; ++j) {
-						t = race_records_time[j];
-						if (t <= 0) continue;
-						id = race_records_id[j];
-						n = race_records_name[j];
-						if (id != "") {
-							string nm = db_get(db_server, strcat("raceid2n/", id));
-							if (nm != "") n = nm;
-							k = strcat("id:", id);
-						} else {
-							k = strcat("n:", n);
-						}
-						if (k == target_key) {
-							line = strcat(m, "\t", ftos(j + 1), "\t", time_mmssss(t), "\t", n, "\n");
-							if (strlen(chunk) + strlen(line) > 900) {
-								bufstr_add(cl.recordfilter_chunks, chunk, TRUE);
-								chunk = "";
-							}
-							chunk = strcat(chunk, line);
-						}
-					}
-					continue;
-				}
-				s = strcat(m, rpath);
-				for (j = j_start; j < j_end; ++j) {
-					p = (j > 0) ? strcat(ftos(j), "/") : "";
-					t = stof(db_get(db_server, strcat(s, p, "time")));
-					if (t <= 0) continue;
-					id = db_get(db_server, strcat(s, p, "id"));
-					if (id != "") {
-						n = db_get(db_server, strcat("raceid2n/", id));
-						if (n == "") n = db_get(db_server, strcat(s, p, "netname"));
-						k = strcat("id:", id);
-					} else {
-						n = db_get(db_server, strcat(s, p, "netname"));
-						k = strcat("n:", n);
-					}
-					if (k == target_key) {
-						line = strcat(m, "\t", ftos(j + 1), "\t", time_mmssss(t), "\t", n, "\n");
-						if (strlen(chunk) + strlen(line) > 900) {
-							bufstr_add(cl.recordfilter_chunks, chunk, TRUE);
-							chunk = "";
-						}
-						chunk = strcat(chunk, line);
-					}
-				}
+			race_records_save();
+			race_stats_scan_rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
+			race_filter_target_key = race_stats_key[player_idx];
+			race_filter_pos = pos_filter;
+			race_filter_out_buf = cl.recordfilter_chunks;
+			str_unzone_ifneeded(race_filter_chunk_acc);
+			race_filter_chunk_acc = "";
+			db_for_each_key_like(db_server, race_stats_scan_rpath, "", race_filter_scan_cb);
+			if (race_filter_chunk_acc != "") {
+				bufstr_add(cl.recordfilter_chunks, race_filter_chunk_acc, TRUE);
+				str_unzone_ifneeded(race_filter_chunk_acc);
+				race_filter_chunk_acc = "";
 			}
-			map_info_clear_temps();
-			if (chunk != "")
-				bufstr_add(cl.recordfilter_chunks, chunk, TRUE);
 		}
 	}
 
