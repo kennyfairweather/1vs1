@@ -341,9 +341,9 @@ void(void) world_init {
 	ban_init();
 	map_info_enumerate();
 	RM_ELSE({
-		map_info_filter_game_type(rm_game_type_vote_map_info_mask(), map_info_required_flags(), map_info_forbidden_flags(), 1);
+		map_info_filter_game_type(rm_game_type_vote_map_info_mask(), map_info_required_flags(), map_info_forbidden_flags(), 0);
 	} , {
-		map_info_filter_game_type(map_info_type_from_game_type(game_type_current()) | game_type_vote_mapinfo_mask, map_info_required_flags(), map_info_forbidden_flags(), 1);
+		map_info_filter_game_type(map_info_type_from_game_type(game_type_current()) | game_type_vote_mapinfo_mask, map_info_required_flags(), map_info_forbidden_flags(), 0);
 	})
 	addstat(STAT_WEAPONS, STAT_INT, weapons);
 	addstat(STAT_SWITCHWEAPON, STAT_INT, switchweapon);

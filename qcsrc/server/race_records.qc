@@ -517,7 +517,7 @@ void(void) race_records_to_html {
 	}
 	print("Writing cts_records.html\n");
 	map_info_enumerate();
-	map_info_filter_game_type(MAP_INFO_TYPE_CTS, map_info_required_flags(), map_info_forbidden_flags(), 1);
+	map_info_filter_game_type(MAP_INFO_TYPE_CTS, map_info_required_flags(), map_info_forbidden_flags(), 0);
 	race_records_to_html_top(f);
 	string m, n, id, p, s;
 	float breaked, t, i, j;
