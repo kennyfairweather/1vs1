@@ -123,16 +123,18 @@ void(float chunk_idx) recordstats_request_chunk {
 	if (recordstats_last_request > time)
 		return;
 
-	recordstats_last_request = time + 0.1;
-	localcmd(strcat("cmd recordstats ", ftos(chunk_idx), ";"));
+	recordstats_last_request = time + 0.4;
+	localcmd(strcat("cmd recordstats ", ftos(chunk_idx), "\n"));
 }
 
 void(float player_idx, float pos_filter, float type_filter, float chunk_idx) recordfilter_request_chunk {
 	if (recordfilter_last_request > time)
 		return;
 
-	recordfilter_last_request = time + 0.1;
-	localcmd(strcat("cmd recordfilter ", ftos(player_idx), " ", ftos(pos_filter), " ", ftos(type_filter), " ", ftos(chunk_idx), ";"));
+	recordfilter_last_request = time + 0.4;
+	string p1 = strcat("cmd recordfilter ", ftos(player_idx), " ", ftos(pos_filter), " ");
+	string p2 = strcat(ftos(type_filter), " ", ftos(chunk_idx), "\n");
+	localcmd(strcat(p1, p2));
 }
 
 void() recordstats_refresh {
@@ -264,8 +266,10 @@ void() recordstats_read {
 					recordstats_chunk_end = str_zone_ifneeded(str_sub(s, p1, -1));
 					break;
 				}
-				bufstr_add(recordstats_buf, str_sub(s, p1, p2 - p1), TRUE);
+				bufstr_add(recordstats_buf, str_sub(s, p1, p2 - p1), FALSE);
 			}
+			recordstats_last_request = 0;
+			recordstats_request_chunk(recordstats_chunk_expected);
 		}
 	} else if (mode == 1) {
 		if (!recordfilter_buf_ready) {
@@ -291,8 +295,10 @@ void() recordstats_read {
 					recordfilter_chunk_end = str_zone_ifneeded(str_sub(s, p1, -1));
 					break;
 				}
-				bufstr_add(recordfilter_buf, str_sub(s, p1, p2 - p1), TRUE);
+				bufstr_add(recordfilter_buf, str_sub(s, p1, p2 - p1), FALSE);
 			}
+			recordfilter_last_request = 0;
+			recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_req_type, recordfilter_chunk_expected);
 		}
 	}
 }

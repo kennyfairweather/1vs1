@@ -309,7 +309,7 @@ void fillNexuizRecordListDialog(entity me) {
 			e.onClick = mapTypeAll_onClick;
 			e.onClickEntity = me;
 			rec_btn_type[0] = e;
-		me.TD(me, 1, 3.6, e = makeNexuizButton(_("Sane"), '0 0 0'));
+		me.TD(me, 1, 3.6, e = makeNexuizButton(_("Strafe"), '0 0 0'));
 			e.onClick = mapTypeSane_onClick;
 			e.onClickEntity = me;
 			rec_btn_type[1] = e;
