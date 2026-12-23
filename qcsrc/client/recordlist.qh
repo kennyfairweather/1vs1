@@ -16,3 +16,4 @@ string(float i) recordfilter_get;
 float recordstats_selected_player; // -1 = All Players, 0..N-1 = player index
 float recordstats_selected_pos;    // 0 = All (1st-10th), 1..5 = 1st..5th
 float recordstats_rank_mode;       // 0 = Points (10..1), 1 = Medals (1st/2nd/3rd)
+float recordstats_chunk_expected;

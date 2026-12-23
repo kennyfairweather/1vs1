@@ -146,7 +146,8 @@ void drawListBoxItemNexuizRecordRankList(entity me, float i, vector absSize, flo
 	float cnt = recordstats_player_count();
 	me.nItems = max(1, cnt);
 	if (cnt == 0) {
-		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, _("[Loading rankings...]"), me.realFontSize, SKINCOLOR_TEXT, SKINALPHA_TEXT, 0);
+		string msg = (recordstats_chunk_expected < 0) ? _("(No records yet)") : _("[Loading rankings...]");
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, msg, me.realFontSize, SKINCOLOR_TEXT, SKINALPHA_TEXT, 0);
 		return;
 	}
 	float pidx = recordstats_rank_player_index(i, recordstats_rank_mode);

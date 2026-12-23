@@ -8,12 +8,12 @@ float recordlist_init_done;
 // Player stats & rankings buffer (lines: pts_rank\tpts\tmed_rank\tc1\tc2\tc3\ttotal\tnick)
 float recordstats_buf;
 float recordstats_init_done;
-float recordstats_chunk_expected;
 float recordstats_last_request;
 string recordstats_chunk_end;
 
 // Filtered map records buffer (lines: map\tpos\ttime\tnick)
 float recordfilter_buf;
+float recordfilter_buf_ready;
 float recordfilter_chunk_expected;
 float recordfilter_last_request;
 string recordfilter_chunk_end;
@@ -97,7 +97,7 @@ void() recordlist_read {
 }
 
 void(void) recordstats_rebuild_med_order {
-	float n = (recordstats_buf > 0) ? min(buf_getsize(recordstats_buf), RECORDSTATS_MAX_CLIENTS) : 0;
+	float n = recordstats_init_done ? min(buf_getsize(recordstats_buf), RECORDSTATS_MAX_CLIENTS) : 0;
 	recordstats_med_order_count = n;
 	float i, j, tmp, ri, rj;
 	for (i = 0; i < n; i++)
@@ -135,7 +135,7 @@ void(float player_idx, float pos_filter, float chunk_idx) recordfilter_request_c
 }
 
 void() recordstats_refresh {
-	if (recordstats_buf > 0)
+	if (recordstats_init_done)
 		buf_del(recordstats_buf);
 	recordstats_buf = buf_create();
 	recordstats_init_done = TRUE;
@@ -159,11 +159,11 @@ float() recordstats_player_count {
 	if (recordstats_chunk_expected >= 0)
 		recordstats_request_chunk(recordstats_chunk_expected);
 
-	return (recordstats_buf > 0) ? buf_getsize(recordstats_buf) : 0;
+	return buf_getsize(recordstats_buf);
 }
 
 string(float idx) recordstats_player_line {
-	if (recordstats_buf <= 0 || idx < 0 || idx >= buf_getsize(recordstats_buf))
+	if (!recordstats_init_done || idx < 0 || idx >= buf_getsize(recordstats_buf))
 		return "";
 	return bufstr_get(recordstats_buf, idx);
 }
@@ -182,9 +182,10 @@ void(float player_idx, float pos_filter) recordfilter_set {
 	recordstats_selected_pos = pos_filter;
 	recordfilter_req_player = player_idx;
 	recordfilter_req_pos = pos_filter;
-	if (recordfilter_buf > 0)
+	if (recordfilter_buf_ready)
 		buf_del(recordfilter_buf);
 	recordfilter_buf = buf_create();
+	recordfilter_buf_ready = TRUE;
 	str_unzone_ifneeded(recordfilter_chunk_end);
 	recordfilter_chunk_end = "";
 	recordfilter_last_request = 0;
@@ -206,9 +207,9 @@ float() recordfilter_size {
 
 	if (recordfilter_chunk_expected >= 0) {
 		recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_chunk_expected);
-		return ((recordfilter_buf > 0) ? buf_getsize(recordfilter_buf) : 0) + 1;
+		return (recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0) + 1;
 	}
-	return max(1, (recordfilter_buf > 0) ? buf_getsize(recordfilter_buf) : 0);
+	return max(1, recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0);
 }
 
 string(float i) recordfilter_get {
@@ -218,7 +219,7 @@ string(float i) recordfilter_get {
 	if (recordfilter_chunk_expected >= 0)
 		recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_chunk_expected);
 
-	float n = (recordfilter_buf > 0) ? buf_getsize(recordfilter_buf) : 0;
+	float n = recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0;
 	if (i < n)
 		return bufstr_get(recordfilter_buf, i);
 
@@ -263,8 +264,10 @@ void() recordstats_read {
 			}
 		}
 	} else if (mode == 1) {
-		if (recordfilter_buf <= 0)
+		if (!recordfilter_buf_ready) {
 			recordfilter_buf = buf_create();
+			recordfilter_buf_ready = TRUE;
+		}
 		if (chunk_idx != recordfilter_chunk_expected)
 			return;
 
