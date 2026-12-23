@@ -1099,6 +1099,7 @@ float(string id) race_records_id_ref_counter_decrease {
 
 #define RACE_STATS_MAX_PLAYERS 256
 float race_stats_count;
+float race_stats_ready;
 float race_stats_chunks;
 string race_stats_key[RACE_STATS_MAX_PLAYERS];
 string race_stats_name[RACE_STATS_MAX_PLAYERS];
@@ -1109,6 +1110,7 @@ float race_stats_c3[RACE_STATS_MAX_PLAYERS];
 float race_stats_total[RACE_STATS_MAX_PLAYERS];
 float race_stats_pts_rank[RACE_STATS_MAX_PLAYERS];
 float race_stats_med_rank[RACE_STATS_MAX_PLAYERS];
+.float recordfilter_ready;
 .float recordfilter_chunks;
 .string recordfilter_sig;
 
@@ -1159,9 +1161,10 @@ void(void) race_records_build_stats {
 		race_stats_name[i] = "";
 	}
 	race_stats_count = 0;
-	if (race_stats_chunks > 0)
+	if (race_stats_ready)
 		buf_del(race_stats_chunks);
 	race_stats_chunks = buf_create();
+	race_stats_ready = TRUE;
 
 	string rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
 	map_info_enumerate();
@@ -1283,7 +1286,7 @@ void(void) race_records_build_stats {
 }
 
 void(entity cl, float chunk_idx) race_records_send_stats_chunk {
-	if (race_stats_dirty || !race_stats_chunks)
+	if (race_stats_dirty || !race_stats_ready)
 		race_records_build_stats();
 
 	msg_entity = cl;
@@ -1298,16 +1301,17 @@ void(entity cl, float chunk_idx) race_records_send_stats_chunk {
 }
 
 void(entity cl, float player_idx, float pos_filter, float chunk_idx) race_records_send_filter_chunk {
-	if (race_stats_dirty || !race_stats_chunks)
+	if (race_stats_dirty || !race_stats_ready)
 		race_records_build_stats();
 
 	string sig = strcat(ftos(player_idx), ":", ftos(pos_filter));
-	if (chunk_idx == 0 || cl.recordfilter_sig != sig || cl.recordfilter_chunks <= 0) {
+	if (chunk_idx == 0 || cl.recordfilter_sig != sig || !cl.recordfilter_ready) {
 		str_unzone_ifneeded(cl.recordfilter_sig);
 		cl.recordfilter_sig = str_zone_ifneeded(sig);
-		if (cl.recordfilter_chunks > 0)
+		if (cl.recordfilter_ready)
 			buf_del(cl.recordfilter_chunks);
 		cl.recordfilter_chunks = buf_create();
+		cl.recordfilter_ready = TRUE;
 
 		if (player_idx >= 0 && player_idx < race_stats_count) {
 			string target_key = race_stats_key[player_idx];
