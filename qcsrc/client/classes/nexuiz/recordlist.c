@@ -58,9 +58,9 @@ void drawListBoxItemNexuizRecordList(entity me, float i, vector absSize, float i
 		vector c = (record_map == map_shortname) ? SKINCOLOR_TEXT_HIGHLIGHTED : SKINCOLOR_TEXT;
 
 		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, record_map, me.realFontSize, c, SKINALPHA_TEXT, 0);
-		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.38 0 0', record_pos, me.realFontSize, '1 0.85 0.3', SKINALPHA_TEXT, 0);
-		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.48 0 0', record_time, me.realFontSize, c, SKINALPHA_TEXT, 0);
-		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.66 0 0', record_name, me.realFontSize, c, SKINALPHA_TEXT, 1);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.44 0 0', record_pos, me.realFontSize, '1 0.85 0.3', SKINALPHA_TEXT, 0);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.53 0 0', record_time, me.realFontSize, c, SKINALPHA_TEXT, 0);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.71 0 0', record_name, me.realFontSize, c, SKINALPHA_TEXT, 1);
 		me.nItems = max(1, recordfilter_size());
 		return;
 	}
@@ -88,8 +88,8 @@ void drawListBoxItemNexuizRecordList(entity me, float i, vector absSize, float i
 		c = SKINCOLOR_TEXT;
 
 	gui_draw_text(me.realUpperMargin * eY + (me.columnNameOrigin) * eX, record_map, me.realFontSize, c, SKINALPHA_TEXT, 0);
-	gui_draw_text(me.realUpperMargin * eY + (me.columnNameOrigin) * eX + '0.4 0 0', record_time, me.realFontSize, c, SKINALPHA_TEXT, 0);
-	gui_draw_text(me.realUpperMargin * eY + (me.columnNameOrigin) * eX + '0.6 0 0', record_name, me.realFontSize, c, SKINALPHA_TEXT, 1);
+	gui_draw_text(me.realUpperMargin * eY + (me.columnNameOrigin) * eX + '0.48 0 0', record_time, me.realFontSize, c, SKINALPHA_TEXT, 0);
+	gui_draw_text(me.realUpperMargin * eY + (me.columnNameOrigin) * eX + '0.68 0 0', record_name, me.realFontSize, c, SKINALPHA_TEXT, 1);
 	me.nItems = max(1, recordlist_size());
 }
 #endif
