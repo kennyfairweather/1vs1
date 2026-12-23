@@ -20,4 +20,4 @@ float(string cmd, float argc) race_records_cmd;
 void(string id, string name) race_records_id_ref_counter_increase;
 float(string id) race_records_id_ref_counter_decrease;
 void(entity cl, float chunk_idx) race_records_send_stats_chunk;
-void(entity cl, float player_idx, float pos_filter, float chunk_idx) race_records_send_filter_chunk;
+void(entity cl, float player_idx, float pos_filter, float type_filter, float chunk_idx) race_records_send_filter_chunk;

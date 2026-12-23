@@ -1274,8 +1274,42 @@ void(entity cl, float chunk_idx) race_records_send_stats_chunk {
 		net_write_string(MSG_ONE, "");
 }
 
+float race_maptypes_loaded;
+float race_maptypes_list;
+
+void(void) race_maptypes_load {
+	if (race_maptypes_loaded) return;
+	race_maptypes_loaded = TRUE;
+	race_maptypes_list = buf_create();
+	float fh = fopen("cts_maptypes.txt", FILE_READ);
+	if (fh < 0) return;
+	string l;
+	while ((l = fgets(fh))) {
+		float sp = strstrofs(l, " ", 0);
+		if (sp <= 0) continue;
+		string mn = str_sub(l, 0, sp);
+		string fl = str_sub(l, sp + 1, -1);
+		bufstr_add(race_maptypes_list, mn, FALSE);
+		db_put(db_temp, strcat("cts_mt/", strtolower(mn)), fl);
+	}
+	fclose(fh);
+}
+
+// Returns 1 = Sane Strafe, 2 = Weapons, 3 = Crazy Long (>90s)
+float(string m, string rpath) race_map_category {
+	race_maptypes_load();
+	float flags = stof(db_get(db_temp, strcat("cts_mt/", strtolower(m))));
+	float t = stof(db_get(db_server, strcat(m, rpath, "time")));
+	if (t > 9000) return 3; // live record > 1:30 (90.00s in centiseconds)
+	if (t > 0) return (flags & 1) ? 2 : 1;
+	if (flags & 2) return 3;
+	if (flags & 1) return 2;
+	return 1;
+}
+
 string race_filter_target_key;
 float race_filter_pos;
+float race_filter_type;
 float race_filter_out_buf;
 string race_filter_chunk_acc;
 
@@ -1290,6 +1324,9 @@ void(string k, string v) race_filter_scan_cb {
 	if (str_sub(k, slash, rlen) != race_stats_scan_rpath) return;
 
 	string m = str_sub(k, 0, slash);
+	if (race_filter_type > 0 && race_map_category(m, race_stats_scan_rpath) != race_filter_type)
+		return;
+
 	string base = str_sub(k, 0, strlen(k) - 4);
 	string rem = str_sub(base, slash + rlen, -1);
 	float j = (rem == "") ? 0 : floor(stof(str_sub(rem, 0, strlen(rem) - 1)));
@@ -1313,7 +1350,7 @@ void(string k, string v) race_filter_scan_cb {
 
 	string line = strcat(m, "\t", ftos(j + 1), "\t", time_mmssss(t), "\t", n, "\n");
 	if (strlen(race_filter_chunk_acc) + strlen(line) > 900) {
-		bufstr_add(race_filter_out_buf, race_filter_chunk_acc, TRUE);
+		bufstr_add(race_filter_out_buf, race_filter_chunk_acc, FALSE);
 		str_unzone_ifneeded(race_filter_chunk_acc);
 		race_filter_chunk_acc = "";
 	}
@@ -1322,11 +1359,11 @@ void(string k, string v) race_filter_scan_cb {
 	race_filter_chunk_acc = str_zone_ifneeded(next_acc);
 }
 
-void(entity cl, float player_idx, float pos_filter, float chunk_idx) race_records_send_filter_chunk {
+void(entity cl, float player_idx, float pos_filter, float type_filter, float chunk_idx) race_records_send_filter_chunk {
 	if (race_stats_dirty || !race_stats_ready)
 		race_records_build_stats();
 
-	string sig = strcat(ftos(player_idx), ":", ftos(pos_filter));
+	string sig = strcat(ftos(player_idx), ":", ftos(pos_filter), ":", ftos(type_filter));
 	if (chunk_idx == 0 || cl.recordfilter_sig != sig || !cl.recordfilter_ready) {
 		str_unzone_ifneeded(cl.recordfilter_sig);
 		cl.recordfilter_sig = str_zone_ifneeded(sig);
@@ -1335,17 +1372,53 @@ void(entity cl, float player_idx, float pos_filter, float chunk_idx) race_record
 		cl.recordfilter_chunks = buf_create();
 		cl.recordfilter_ready = TRUE;
 
-		if (player_idx >= 0 && player_idx < race_stats_count) {
-			race_records_save();
-			race_stats_scan_rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
+		race_records_save();
+		race_stats_scan_rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
+		if (player_idx < 0) {
+			race_maptypes_load();
+			float i, cnt = buf_getsize(race_maptypes_list);
+			string chunk = "", m, id, n, tstr, pstr, line;
+			float t;
+			for (i = 0; i < cnt; i++) {
+				m = bufstr_get(race_maptypes_list, i);
+				if (type_filter > 0 && race_map_category(m, race_stats_scan_rpath) != type_filter)
+					continue;
+				t = stof(db_get(db_server, strcat(m, race_stats_scan_rpath, "time")));
+				if (t > 0) {
+					tstr = time_mmssss(t);
+					pstr = "1";
+					id = db_get(db_server, strcat(m, race_stats_scan_rpath, "id"));
+					if (id != "") {
+						n = db_get(db_server, strcat("raceid2n/", id));
+						if (n == "") n = db_get(db_server, strcat(m, race_stats_scan_rpath, "netname"));
+					} else {
+						n = db_get(db_server, strcat(m, race_stats_scan_rpath, "netname"));
+					}
+					if (n == "") n = "-";
+				} else {
+					tstr = "--:--.--";
+					pstr = "-";
+					n = "-";
+				}
+				line = strcat(m, "\t", pstr, "\t", tstr, "\t", n, "\n");
+				if (strlen(chunk) + strlen(line) > 900) {
+					bufstr_add(cl.recordfilter_chunks, chunk, FALSE);
+					chunk = "";
+				}
+				chunk = strcat(chunk, line);
+			}
+			if (chunk != "")
+				bufstr_add(cl.recordfilter_chunks, chunk, FALSE);
+		} else if (player_idx < race_stats_count) {
 			race_filter_target_key = race_stats_key[player_idx];
 			race_filter_pos = pos_filter;
+			race_filter_type = type_filter;
 			race_filter_out_buf = cl.recordfilter_chunks;
 			str_unzone_ifneeded(race_filter_chunk_acc);
 			race_filter_chunk_acc = "";
 			db_for_each_key_like(db_server, race_stats_scan_rpath, "", race_filter_scan_cb);
 			if (race_filter_chunk_acc != "") {
-				bufstr_add(cl.recordfilter_chunks, race_filter_chunk_acc, TRUE);
+				bufstr_add(cl.recordfilter_chunks, race_filter_chunk_acc, FALSE);
 				str_unzone_ifneeded(race_filter_chunk_acc);
 				race_filter_chunk_acc = "";
 			}

@@ -51,7 +51,8 @@ void drawListBoxItemNexuizRecordList(entity me, float i, vector absSize, float i
 		}
 		float n = tokenizebyseparator(s, "\t");
 		string record_map = argv(0);
-		string record_pos = (n > 1) ? strcat("#", argv(1)) : "";
+		string raw_pos = (n > 1) ? argv(1) : "";
+		string record_pos = (raw_pos != "" && raw_pos != "-") ? strcat("#", raw_pos) : "-";
 		string record_time = (n > 2) ? argv(2) : "";
 		string record_name = (n > 3) ? argv(3) : "";
 		vector c = (record_map == map_shortname) ? SKINCOLOR_TEXT_HIGHLIGHTED : SKINCOLOR_TEXT;
