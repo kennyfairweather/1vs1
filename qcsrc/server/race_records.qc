@@ -1295,7 +1295,7 @@ void(void) race_maptypes_load {
 	fclose(fh);
 }
 
-// Returns 1 = Sane Strafe, 2 = Weapons, 3 = Crazy Long (>90s)
+// Returns 1 = Strafe, 2 = Weapons, 3 = Long (>90s)
 float(string m, string rpath) race_map_category {
 	race_maptypes_load();
 	float flags = stof(db_get(db_temp, strcat("cts_mt/", strtolower(m))));
@@ -1305,6 +1305,25 @@ float(string m, string rpath) race_map_category {
 	if (flags & 2) return 3;
 	if (flags & 1) return 2;
 	return 1;
+}
+
+// type_filter: 0=All, 1=Strafe, 2=Weapons, 3=Long, 4=New,
+//              5=r7, 6=bug, 7=kool, 8=pornstar, 9=rdk
+float(string m, string rpath, float type_filter) race_map_matches_filter {
+	if (type_filter <= 0) return TRUE;
+	if (type_filter <= 3) return (race_map_category(m, rpath) == type_filter);
+	string ml = strtolower(m);
+	if (type_filter == 4) {
+		race_maptypes_load();
+		float flags = stof(db_get(db_temp, strcat("cts_mt/", ml)));
+		return ((flags & 4) != 0);
+	}
+	if (type_filter == 5) return (str_sub(ml, 0, 2) == "r7");
+	if (type_filter == 6) return (str_sub(ml, 0, 3) == "bug");
+	if (type_filter == 7) return (str_sub(ml, 0, 4) == "kool");
+	if (type_filter == 8) return (str_sub(ml, 0, 8) == "pornstar");
+	if (type_filter == 9) return (str_sub(ml, 0, 3) == "rdk");
+	return TRUE;
 }
 
 string race_filter_target_key;
@@ -1324,7 +1343,7 @@ void(string k, string v) race_filter_scan_cb {
 	if (str_sub(k, slash, rlen) != race_stats_scan_rpath) return;
 
 	string m = str_sub(k, 0, slash);
-	if (race_filter_type > 0 && race_map_category(m, race_stats_scan_rpath) != race_filter_type)
+	if (!race_map_matches_filter(m, race_stats_scan_rpath, race_filter_type))
 		return;
 
 	string base = str_sub(k, 0, strlen(k) - 4);
@@ -1381,7 +1400,7 @@ void(entity cl, float player_idx, float pos_filter, float type_filter, float chu
 			float t;
 			for (i = 0; i < cnt; i++) {
 				m = bufstr_get(race_maptypes_list, i);
-				if (type_filter > 0 && race_map_category(m, race_stats_scan_rpath) != type_filter)
+				if (!race_map_matches_filter(m, race_stats_scan_rpath, type_filter))
 					continue;
 				t = stof(db_get(db_server, strcat(m, race_stats_scan_rpath, "time")));
 				if (t > 0) {
