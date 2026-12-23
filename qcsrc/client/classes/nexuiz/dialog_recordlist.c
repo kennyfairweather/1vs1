@@ -59,7 +59,7 @@ void setSelectedNexuizRecordNickList(entity me, float i) {
 	setSelectedListBox(me, i);
 	float p = i - 1; // 0 = All Players -> -1
 	if (p != recordstats_selected_player)
-		recordfilter_set(p, recordstats_selected_pos);
+		recordfilter_set(p, recordstats_selected_pos, recordstats_selected_type);
 }
 
 void drawListBoxItemNexuizRecordNickList(entity me, float i, vector absSize, float isSelected) {
@@ -98,7 +98,7 @@ void resizeNotifyNexuizRecordPosList(entity me, vector relOrigin, vector relSize
 void setSelectedNexuizRecordPosList(entity me, float i) {
 	setSelectedListBox(me, i);
 	if (i != recordstats_selected_pos)
-		recordfilter_set(recordstats_selected_player, i);
+		recordfilter_set(recordstats_selected_player, i, recordstats_selected_type);
 }
 
 void drawListBoxItemNexuizRecordPosList(entity me, float i, vector absSize, float isSelected) {
@@ -138,7 +138,7 @@ void clickListBoxItemNexuizRecordRankList(entity me, float i, vector where, floa
 		if (me.nickList)
 			me.nickList.setSelected(me.nickList, pidx + 1);
 		else
-			recordfilter_set(pidx, recordstats_selected_pos);
+			recordfilter_set(pidx, recordstats_selected_pos, recordstats_selected_type);
 	}
 }
 
@@ -190,6 +190,26 @@ void rankModeMedals_onClick(entity btn, entity me) {
 	recordstats_rank_mode = 1;
 }
 
+void mapTypeAll_onClick(entity btn, entity me) {
+	if (recordstats_selected_type != 0)
+		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, 0);
+}
+
+void mapTypeSane_onClick(entity btn, entity me) {
+	if (recordstats_selected_type != 1)
+		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, 1);
+}
+
+void mapTypeWeapons_onClick(entity btn, entity me) {
+	if (recordstats_selected_type != 2)
+		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, 2);
+}
+
+void mapTypeLong_onClick(entity btn, entity me) {
+	if (recordstats_selected_type != 3)
+		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, 3);
+}
+
 void refreshRecords_onClick(entity btn, entity me) {
 	recordstats_refresh();
 }
@@ -239,9 +259,20 @@ void fillNexuizRecordListDialog(entity me) {
 			rank_list.nexuizFont = 1;
 			rank_list.nickList = nick_list;
 
-	// Row 10: Maps section header
+	// Row 10: Map type filter bar
 	me.gotoRC(me, 10, 0);
-		me.TD(me, 1, 24, e = makeNexuizTextLabel(0, _("Maps (double-click to vote)")));
+		me.TD(me, 1, 5, e = makeNexuizButton(_("All Maps"), '0 0 0'));
+			e.onClick = mapTypeAll_onClick;
+			e.onClickEntity = me;
+		me.TD(me, 1, 6, e = makeNexuizButton(_("Sane Strafe"), '0.25 0.9 0.45'));
+			e.onClick = mapTypeSane_onClick;
+			e.onClickEntity = me;
+		me.TD(me, 1, 6, e = makeNexuizButton(_("Weapons"), '1 0.72 0.22'));
+			e.onClick = mapTypeWeapons_onClick;
+			e.onClickEntity = me;
+		me.TD(me, 1, 7, e = makeNexuizButton(_("Crazy Long (>1:30)"), '1 0.3 0.25'));
+			e.onClick = mapTypeLong_onClick;
+			e.onClickEntity = me;
 
 	// Rows 11..20: Filtered Map Records list
 	me.gotoRC(me, 11, 0);

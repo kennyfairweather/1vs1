@@ -19,6 +19,7 @@ float recordfilter_last_request;
 string recordfilter_chunk_end;
 float recordfilter_req_player;
 float recordfilter_req_pos;
+float recordfilter_req_type;
 
 // Medal-sorted index cache (max 256 players)
 #define RECORDSTATS_MAX_CLIENTS 256
@@ -126,12 +127,12 @@ void(float chunk_idx) recordstats_request_chunk {
 	localcmd(strcat("cmd recordstats ", ftos(chunk_idx), ";"));
 }
 
-void(float player_idx, float pos_filter, float chunk_idx) recordfilter_request_chunk {
+void(float player_idx, float pos_filter, float type_filter, float chunk_idx) recordfilter_request_chunk {
 	if (recordfilter_last_request > time)
 		return;
 
 	recordfilter_last_request = time + 0.1;
-	localcmd(strcat("cmd recordfilter ", ftos(player_idx), " ", ftos(pos_filter), " ", ftos(chunk_idx), ";"));
+	localcmd(strcat("cmd recordfilter ", ftos(player_idx), " ", ftos(pos_filter), " ", ftos(type_filter), " ", ftos(chunk_idx), ";"));
 }
 
 void() recordstats_refresh {
@@ -145,14 +146,15 @@ void() recordstats_refresh {
 	str_unzone_ifneeded(recordstats_chunk_end);
 	recordstats_chunk_end = "";
 	recordstats_request_chunk(0);
-	if (recordstats_selected_player >= 0)
-		recordfilter_set(recordstats_selected_player, recordstats_selected_pos);
+	if (recordstats_selected_player >= 0 || recordstats_selected_type > 0)
+		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, recordstats_selected_type);
 }
 
 float() recordstats_player_count {
 	if not(recordstats_init_done) {
 		recordstats_selected_player = -1;
 		recordstats_selected_pos = 0;
+		recordstats_selected_type = 0;
 		recordstats_refresh();
 		return 0;
 	}
@@ -177,11 +179,13 @@ float(float row, float mode) recordstats_rank_player_index {
 	return row;
 }
 
-void(float player_idx, float pos_filter) recordfilter_set {
+void(float player_idx, float pos_filter, float type_filter) recordfilter_set {
 	recordstats_selected_player = player_idx;
 	recordstats_selected_pos = pos_filter;
+	recordstats_selected_type = type_filter;
 	recordfilter_req_player = player_idx;
 	recordfilter_req_pos = pos_filter;
+	recordfilter_req_type = type_filter;
 	if (recordfilter_buf_ready)
 		buf_del(recordfilter_buf);
 	recordfilter_buf = buf_create();
@@ -189,35 +193,35 @@ void(float player_idx, float pos_filter) recordfilter_set {
 	str_unzone_ifneeded(recordfilter_chunk_end);
 	recordfilter_chunk_end = "";
 	recordfilter_last_request = 0;
-	if (player_idx < 0) {
+	if (player_idx < 0 && type_filter <= 0) {
 		recordfilter_chunk_expected = -1;
 		return;
 	}
 	recordfilter_chunk_expected = 0;
-	recordfilter_request_chunk(player_idx, pos_filter, 0);
+	recordfilter_request_chunk(player_idx, pos_filter, type_filter, 0);
 }
 
 float() recordfilter_active {
-	return (recordstats_selected_player >= 0);
+	return (recordstats_selected_player >= 0 || recordstats_selected_type > 0);
 }
 
 float() recordfilter_size {
-	if (recordstats_selected_player < 0)
+	if (!recordfilter_active())
 		return recordlist_size();
 
 	if (recordfilter_chunk_expected >= 0) {
-		recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_chunk_expected);
+		recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_req_type, recordfilter_chunk_expected);
 		return (recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0) + 1;
 	}
 	return max(1, recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0);
 }
 
 string(float i) recordfilter_get {
-	if (recordstats_selected_player < 0)
+	if (!recordfilter_active())
 		return recordlist_get(i);
 
 	if (recordfilter_chunk_expected >= 0)
-		recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_chunk_expected);
+		recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_req_type, recordfilter_chunk_expected);
 
 	float n = recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0;
 	if (i < n)
