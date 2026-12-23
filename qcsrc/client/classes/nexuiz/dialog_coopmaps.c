@@ -38,6 +38,7 @@ ENDCLASS(NexuizCoopMapsDialog)
 #define COOP_MAP_GRID_PER_PAGE 16
 
 string coop_map_tile_pic[COOP_MAP_GRID_PER_PAGE];
+string coop_maps_page_text;
 entity coop_maps_page_label;
 entity coop_maps_prev_btn;
 entity coop_maps_next_btn;
@@ -83,7 +84,10 @@ void(entity me) coop_maps_refresh_cache {
 		str_unzone_ifneeded(coop_map_tile_pic[i]);
 		if (base + i < total) {
 			string m = bufstr_get(map_list, base + i);
-			coop_map_tile_pic[i] = str_zone_ifneeded(coop_map_find_pic(m));
+			string p = coop_map_find_pic(m);
+			if (p != "")
+				precache_pic(p);
+			coop_map_tile_pic[i] = str_zone_ifneeded(p);
 		} else {
 			coop_map_tile_pic[i] = "";
 		}
@@ -92,7 +96,9 @@ void(entity me) coop_maps_refresh_cache {
 		string lbl = (total > 0)
 			? strcat("Page ", ftos(me.page + 1), " / ", ftos(pages), "  (", ftos(total), " maps)")
 			: "Loading maps...";
-		coop_maps_page_label.setText(coop_maps_page_label, lbl);
+		str_unzone_ifneeded(coop_maps_page_text);
+		coop_maps_page_text = str_zone_ifneeded(lbl);
+		coop_maps_page_label.setText(coop_maps_page_label, coop_maps_page_text);
 	}
 	if (coop_maps_prev_btn)
 		coop_maps_prev_btn.disabled = (me.page <= 0);
@@ -214,12 +220,12 @@ void drawNexuizCoopMapGrid(entity me) {
 			// Card background
 			gui_draw_fill(o, sz, '0.06 0.08 0.12', 0.85);
 
-			// Thumbnail
+			// Thumbnail (drawpic directly to bypass gui_image_path skin prefix)
 			float label_h = max(me.realFontSize_y * 1.45, sz_y * 0.20);
 			vector img_o = o + '0.003 0.004 0';
 			vector img_sz = eX * (sz_x - 0.006) + eY * (sz_y - label_h - 0.006);
 			if (pic != "")
-				gui_draw_picture(img_o, pic, img_sz, '1 1 1', 1);
+				drawpic(gui_box_to_global(img_o, gui_draw_shift, gui_draw_scale), pic, gui_box_to_global_size(img_sz, gui_draw_scale), '1 1 1', gui_draw_alpha, 0);
 
 			// Bottom caption bar
 			vector bar_o = o + eY * (sz_y - label_h);
