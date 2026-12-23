@@ -182,6 +182,9 @@ void GUI_Show(float window) {
 	case GUI_RECORDLIST:
 		e = gui_recordList;
 		break;
+	case GUI_COOPMAPS:
+		e = gui_coopMaps;
+		break;
 	case GUI_HUD:
 		e = gui_hud;
 		break;
