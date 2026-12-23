@@ -152,9 +152,18 @@ void fillNexuizGameSettingsDialog(entity me)
 		me.TD(me, 1, 5, e = makeNexuizCheckBox(0, "cl_autoswitch", _("Auto switch weapons on pickup")));
 	if (game_type == GAME_TYPE_CTS) {
 		me.TR(me);
-			me.TD(me, 1, (g_velocity_rounding ? 2.5 : 5), e = makeNexuizCheckBox(0, "cl_cts_strafe_helper", _("Show strafe helper in CTS")));
-			if (g_velocity_rounding)
-				me.TD(me, 1, 2.5, e = makeNexuizCheckBox(0, "cl_cts_snap_helper", _("and snap zones")));
+			me.TD(me, 1, 2.2, e = makeNexuizTextLabel(0, _("CTS Strafe HUD:")));
+			me.TD(me, 1, 2.8, e = makeNexuizTextSlider("cl_cts_strafe_helper"));
+				e.addValue(e, _("Off"), "0");
+				e.addValue(e, _("Original"), "1");
+				e.addValue(e, _("CGaz (Defrag)"), "2");
+				e.addValue(e, _("Xonotic HUD"), "3");
+				e.addValue(e, _("Minimalist"), "4");
+				e.configureNexuizTextSliderValues(e);
+		if (g_velocity_rounding) {
+			me.TR(me);
+				me.TD(me, 1, 5, e = makeNexuizCheckBox(0, "cl_cts_snap_helper", _("Show snap zones in CTS")));
+		}
 		me.TR(me);
 			me.TD(me, 1, 5, e = makeNexuizCheckBox(0, "cl_cts_position_helper", _("Show position helper in CTS")));
 		me.TR(me);
