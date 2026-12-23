@@ -61,6 +61,9 @@ void(string msg) GameCommand { //called by engine
 		GUI_Show(GUI_REPORT);
 	} else if (cmd == "recordlist") {
 		GUI_Show(GUI_RECORDLIST);
+	} else if (cmd == "coopmaps") {
+		localcmd("cmd lsmaps2\n");
+		GUI_Show(GUI_COOPMAPS);
 	} else if (cmd == "r_restart") {
 		marker_init();
 		draw_init();

@@ -2,7 +2,7 @@ float map_list_init_done;
 float map_list;
 
 void(void) map_list_read {
-	if (map_list_init_done) {
+	if (!map_list_init_done) {
 		map_list_init_done = 1;
 	} else {
 		buf_del(map_list);

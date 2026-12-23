@@ -12,6 +12,7 @@ entity gui_hint;
 entity gui_report;
 entity gui_muteList;
 entity gui_recordList;
+entity gui_coopMaps;
 entity gui_hud;
 
 enum {
@@ -26,5 +27,6 @@ enum {
 	GUI_REPORT,
 	GUI_MUTELIST,
 	GUI_RECORDLIST,
+	GUI_COOPMAPS,
 	GUI_HUD,
 };

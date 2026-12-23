@@ -233,6 +233,12 @@ entity(void) coop_player_spawn_spot {
 	return spawn_select_simple();
 }
 
+var void(void(string item, string cmd) send_item) coop_gamemenu_send_next;
+void coop_gamemenu_send(void(string item, string cmd) send_item) {
+	send_item("Maps...", "cl_cmd coopmaps;");
+	coop_gamemenu_send_next(send_item);
+}
+
 void(void) coop_init {
 	single_init();
 	score_generic();
@@ -255,6 +261,8 @@ void(void) coop_init {
 		plugin_chain_item_give_factor = coop_item_give_factor;
 	}
 	plugin_player_spawn_spot = coop_player_spawn_spot;
+	coop_gamemenu_send_next = plugin_chain_gamemenu_send;
+	plugin_chain_gamemenu_send = coop_gamemenu_send;
 	team_teams_set_count(1);
 	entity_initialize(world, coop_init_delayed, INITPRIO_GAMETYPE);
 }
