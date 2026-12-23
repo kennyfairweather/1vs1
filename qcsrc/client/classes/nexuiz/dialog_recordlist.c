@@ -8,15 +8,6 @@ CLASS(NexuizRecordNickList) EXTENDS(NexuizListBox)
 ENDCLASS(NexuizRecordNickList)
 entity makeNexuizRecordNickList();
 
-CLASS(NexuizRecordPosList) EXTENDS(NexuizListBox)
-	METHOD(NexuizRecordPosList, drawListBoxItem, void(entity, float, vector, float))
-	METHOD(NexuizRecordPosList, setSelected, void(entity, float))
-	METHOD(NexuizRecordPosList, resizeNotify, void(entity, vector, vector, vector, vector))
-	ATTRIB(NexuizRecordPosList, realUpperMargin, float, 0)
-	ATTRIB(NexuizRecordPosList, columnNameOrigin, float, 0)
-ENDCLASS(NexuizRecordPosList)
-entity makeNexuizRecordPosList();
-
 CLASS(NexuizRecordRankList) EXTENDS(NexuizListBox)
 	METHOD(NexuizRecordRankList, drawListBoxItem, void(entity, float, vector, float))
 	METHOD(NexuizRecordRankList, clickListBoxItem, void(entity, float, vector, float))
@@ -27,19 +18,72 @@ CLASS(NexuizRecordRankList) EXTENDS(NexuizListBox)
 ENDCLASS(NexuizRecordRankList)
 entity makeNexuizRecordRankList();
 
+CLASS(NexuizRecordSelectedRank) EXTENDS(Item)
+	METHOD(NexuizRecordSelectedRank, draw, void(entity))
+	METHOD(NexuizRecordSelectedRank, resizeNotify, void(entity, vector, vector, vector, vector))
+	ATTRIB(NexuizRecordSelectedRank, fontSize, float, SKINFONTSIZE_NORMAL)
+	ATTRIB(NexuizRecordSelectedRank, realFontSize, vector, '0 0 0')
+ENDCLASS(NexuizRecordSelectedRank)
+entity makeNexuizRecordSelectedRank();
+
 CLASS(NexuizRecordListDialog) EXTENDS(NexuizRootDialog)
-	METHOD(NexuizRecordListDialog, fill, void(entity)) // to be overridden by user to fill the dialog with controls
+	METHOD(NexuizRecordListDialog, fill, void(entity))
 	ATTRIB(NexuizRecordListDialog, title, string, _("Records"))
 	ATTRIB(NexuizRecordListDialog, color, vector, SKINCOLOR_DIALOG_TEAMSELECT)
-	ATTRIB(NexuizRecordListDialog, intendedWidth, float, 0.85)
+	ATTRIB(NexuizRecordListDialog, intendedWidth, float, 0.92)
 	ATTRIB(NexuizRecordListDialog, rows, float, 22)
-	ATTRIB(NexuizRecordListDialog, columns, float, 24)
+	ATTRIB(NexuizRecordListDialog, columns, float, 30)
 	ATTRIB(NexuizRecordListDialog, name, string, "RecordList")
 ENDCLASS(NexuizRecordListDialog)
 #endif
 
 #ifdef IMPLEMENTATION
-// --- Column 1: Nick Filter List ---
+// Button references for active-filter highlighting
+entity rec_btn_type[4];
+entity rec_btn_pos[6];
+entity rec_btn_rmode[2];
+
+void(void) record_update_filter_buttons {
+	float i;
+	for (i = 0; i < 4; i++) {
+		if (!rec_btn_type[i]) continue;
+		if (i == recordstats_selected_type) {
+			rec_btn_type[i].color = '0.25 0.9 0.45';
+			rec_btn_type[i].colorC = '0.35 1 0.55';
+			rec_btn_type[i].colorF = '0.35 1 0.55';
+		} else {
+			rec_btn_type[i].color = SKINCOLOR_BUTTON_N;
+			rec_btn_type[i].colorC = SKINCOLOR_BUTTON_C;
+			rec_btn_type[i].colorF = SKINCOLOR_BUTTON_F;
+		}
+	}
+	for (i = 0; i < 6; i++) {
+		if (!rec_btn_pos[i]) continue;
+		if (i == recordstats_selected_pos) {
+			rec_btn_pos[i].color = '1 0.8 0.2';
+			rec_btn_pos[i].colorC = '1 0.9 0.35';
+			rec_btn_pos[i].colorF = '1 0.9 0.35';
+		} else {
+			rec_btn_pos[i].color = SKINCOLOR_BUTTON_N;
+			rec_btn_pos[i].colorC = SKINCOLOR_BUTTON_C;
+			rec_btn_pos[i].colorF = SKINCOLOR_BUTTON_F;
+		}
+	}
+	for (i = 0; i < 2; i++) {
+		if (!rec_btn_rmode[i]) continue;
+		if (i == recordstats_rank_mode) {
+			rec_btn_rmode[i].color = '0.3 0.75 1';
+			rec_btn_rmode[i].colorC = '0.45 0.85 1';
+			rec_btn_rmode[i].colorF = '0.45 0.85 1';
+		} else {
+			rec_btn_rmode[i].color = SKINCOLOR_BUTTON_N;
+			rec_btn_rmode[i].colorC = SKINCOLOR_BUTTON_C;
+			rec_btn_rmode[i].colorF = SKINCOLOR_BUTTON_F;
+		}
+	}
+}
+
+// --- Pane 2: Players List ---
 entity makeNexuizRecordNickList(void) {
 	entity me = spawnNexuizRecordNickList();
 	me.configureNexuizListBox(me);
@@ -79,45 +123,7 @@ void drawListBoxItemNexuizRecordNickList(entity me, float i, vector absSize, flo
 	gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, nick, me.realFontSize, SKINCOLOR_TEXT, SKINALPHA_TEXT, 1);
 }
 
-// --- Column 2: Position Filter List ---
-entity makeNexuizRecordPosList(void) {
-	entity me = spawnNexuizRecordPosList();
-	me.configureNexuizListBox(me);
-	me.nItems = 6;
-	me.selectedItem = 0;
-	return me;
-}
-
-void resizeNotifyNexuizRecordPosList(entity me, vector relOrigin, vector relSize, vector absOrigin, vector absSize) {
-	resizeNotifyNexuizListBox(me, relOrigin, relSize, absOrigin, absSize);
-	me.realFontSize_y = me.fontSize / (absSize_y * me.itemHeight);
-	me.realFontSize_x = me.fontSize / (absSize_x * (1 - me.controlWidth));
-	me.realUpperMargin = 0.5 * (1 - me.realFontSize_y);
-}
-
-void setSelectedNexuizRecordPosList(entity me, float i) {
-	setSelectedListBox(me, i);
-	if (i != recordstats_selected_pos)
-		recordfilter_set(recordstats_selected_player, i, recordstats_selected_type);
-}
-
-void drawListBoxItemNexuizRecordPosList(entity me, float i, vector absSize, float isSelected) {
-	if (isSelected)
-		gui_draw_fill('0 0 0', '1 1 0', SKINCOLOR_LISTBOX_SELECTED, SKINALPHA_LISTBOX_SELECTED);
-
-	string lbl;
-	if (i == 0) lbl = _("All (1-10)");
-	else if (i == 1) lbl = _("1st");
-	else if (i == 2) lbl = _("2nd");
-	else if (i == 3) lbl = _("3rd");
-	else if (i == 4) lbl = _("4th");
-	else lbl = _("5th");
-
-	vector c = (i == 1) ? '1 0.85 0.25' : ((i == 2) ? '0.82 0.86 0.92' : ((i == 3) ? '0.88 0.55 0.30' : SKINCOLOR_TEXT));
-	gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, lbl, me.realFontSize, c, SKINALPHA_TEXT, 0);
-}
-
-// --- Column 3: Ranking List (Points 10..1 or Medals 1st/2nd/3rd) ---
+// --- Pane 3 (Top): Overall Top-10 Ranking List ---
 entity makeNexuizRecordRankList(void) {
 	entity me = spawnNexuizRecordRankList();
 	me.configureNexuizListBox(me);
@@ -144,9 +150,10 @@ void clickListBoxItemNexuizRecordRankList(entity me, float i, vector where, floa
 
 void drawListBoxItemNexuizRecordRankList(entity me, float i, vector absSize, float isSelected) {
 	float cnt = recordstats_player_count();
-	me.nItems = max(1, cnt);
+	float top_cnt = min(10, cnt);
+	me.nItems = max(1, top_cnt);
 	if (cnt == 0) {
-		string msg = (recordstats_chunk_expected < 0) ? _("(No records yet)") : _("[Loading rankings...]");
+		string msg = (recordstats_chunk_expected < 0) ? _("(No records yet)") : _("[Loading...]");
 		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, msg, me.realFontSize, SKINCOLOR_TEXT, SKINALPHA_TEXT, 0);
 		return;
 	}
@@ -173,42 +180,82 @@ void drawListBoxItemNexuizRecordRankList(entity me, float i, vector absSize, flo
 	vector c = is_chosen ? '1 0.92 0.35' : SKINCOLOR_TEXT;
 	if (recordstats_rank_mode == 0) {
 		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, strcat("#", pts_rank), me.realFontSize, '1 0.85 0.3', SKINALPHA_TEXT, 0);
-		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.13 0 0', nick, me.realFontSize, c, SKINALPHA_TEXT, 1);
-		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.72 0 0', strcat(pts, " pts"), me.realFontSize, c, SKINALPHA_TEXT, 0);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.16 0 0', nick, me.realFontSize, c, SKINALPHA_TEXT, 1);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.73 0 0', strcat(pts, "p"), me.realFontSize, c, SKINALPHA_TEXT, 0);
 	} else {
 		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, strcat("#", med_rank), me.realFontSize, '1 0.85 0.3', SKINALPHA_TEXT, 0);
-		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.13 0 0', nick, me.realFontSize, c, SKINALPHA_TEXT, 1);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.16 0 0', nick, me.realFontSize, c, SKINALPHA_TEXT, 1);
 		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.62 0 0', strcat("^3", c1, "^7/^8", c2, "^7/^1", c3), me.realFontSize, c, SKINALPHA_TEXT, 1);
 	}
 }
 
-void rankModePoints_onClick(entity btn, entity me) {
-	recordstats_rank_mode = 0;
+// --- Pane 3 (Bottom): Selected Player Ranking Card ---
+entity makeNexuizRecordSelectedRank(void) {
+	entity me = spawnNexuizRecordSelectedRank();
+	return me;
 }
 
-void rankModeMedals_onClick(entity btn, entity me) {
-	recordstats_rank_mode = 1;
+void resizeNotifyNexuizRecordSelectedRank(entity me, vector relOrigin, vector relSize, vector absOrigin, vector absSize) {
+	resizeNotifyItem(me, relOrigin, relSize, absOrigin, absSize);
+	me.realFontSize_y = me.fontSize / absSize_y;
+	me.realFontSize_x = me.fontSize / absSize_x;
 }
 
-void mapTypeAll_onClick(entity btn, entity me) {
-	if (recordstats_selected_type != 0)
-		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, 0);
+void drawNexuizRecordSelectedRank(entity me) {
+	gui_draw_fill('0 0 0', '1 1 0', '0.06 0.1 0.16', 0.72);
+	gui_draw_fill('0 0 0', '1 0.02 0', '0.3 0.65 0.95', 0.75);
+	gui_draw_fill('0 0.98 0', '1 0.02 0', '0.3 0.65 0.95', 0.75);
+
+	float lh = me.realFontSize_y * 1.15;
+	if (recordstats_selected_player < 0) {
+		gui_draw_text('0.04 0.18 0', _("Selected Player Rank"), me.realFontSize, '0.6 0.8 1', 0.9, 0);
+		gui_draw_text('0.04 0.52 0', _("Pick a player in Pane 2"), me.realFontSize, '0.7 0.7 0.7', 0.75, 0);
+		return;
+	}
+	string line = recordstats_player_line(recordstats_selected_player);
+	if (line == "") return;
+	tokenizebyseparator(line, "\t");
+	string pts_rank = argv(0);
+	string pts = argv(1);
+	string med_rank = argv(2);
+	string c1 = argv(3);
+	string c2 = argv(4);
+	string c3 = argv(5);
+	string tot = argv(6);
+	string nick = argv(7);
+
+	string med_str = strcat("^3", c1, "^7/^8", c2, "^7/^1", c3, "^7");
+	gui_draw_text('0.04 0.08 0', nick, me.realFontSize, '1 1 1', 1, 1);
+	gui_draw_text('0.04 0.08 0' + eY * lh, strcat("Points Rank: ^3#", pts_rank, " ^7(", pts, " pts)"), me.realFontSize, '0.9 0.95 1', 1, 1);
+	gui_draw_text('0.04 0.08 0' + eY * (lh * 2), strcat("Medals Rank: ^3#", med_rank, " ^7(", med_str, ")"), me.realFontSize, '0.9 0.95 1', 1, 1);
+	gui_draw_text('0.04 0.08 0' + eY * (lh * 3), strcat("Top-10 Records: ^2", tot), me.realFontSize, '0.85 0.9 0.95', 1, 1);
 }
 
-void mapTypeSane_onClick(entity btn, entity me) {
-	if (recordstats_selected_type != 1)
-		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, 1);
+// --- Button Handlers ---
+void mapType_set(float t) {
+	if (recordstats_selected_type != t)
+		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, t);
+	record_update_filter_buttons();
 }
+void mapTypeAll_onClick(entity btn, entity me)     { mapType_set(0); }
+void mapTypeSane_onClick(entity btn, entity me)    { mapType_set(1); }
+void mapTypeWeapons_onClick(entity btn, entity me) { mapType_set(2); }
+void mapTypeLong_onClick(entity btn, entity me)    { mapType_set(3); }
 
-void mapTypeWeapons_onClick(entity btn, entity me) {
-	if (recordstats_selected_type != 2)
-		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, 2);
+void posFilter_set(float p) {
+	if (recordstats_selected_pos != p)
+		recordfilter_set(recordstats_selected_player, p, recordstats_selected_type);
+	record_update_filter_buttons();
 }
+void posAll_onClick(entity btn, entity me) { posFilter_set(0); }
+void pos1_onClick(entity btn, entity me)   { posFilter_set(1); }
+void pos2_onClick(entity btn, entity me)   { posFilter_set(2); }
+void pos3_onClick(entity btn, entity me)   { posFilter_set(3); }
+void pos4_onClick(entity btn, entity me)   { posFilter_set(4); }
+void pos5_onClick(entity btn, entity me)   { posFilter_set(5); }
 
-void mapTypeLong_onClick(entity btn, entity me) {
-	if (recordstats_selected_type != 3)
-		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, 3);
-}
+void rankModePoints_onClick(entity btn, entity me) { recordstats_rank_mode = 0; record_update_filter_buttons(); }
+void rankModeMedals_onClick(entity btn, entity me) { recordstats_rank_mode = 1; record_update_filter_buttons(); }
 
 void refreshRecords_onClick(entity btn, entity me) {
 	recordstats_refresh();
@@ -236,58 +283,83 @@ void gotomapNexuizRecordListDialog(entity btn, entity me) {
 }
 
 void fillNexuizRecordListDialog(entity me) {
-	entity e, record_list, nick_list, pos_list, rank_list;
+	entity e, record_list, nick_list, rank_list, sel_card;
 
-	// Row 0: Filter & Ranking column headers
-	me.TR(me);
-		me.TD(me, 1, 7, e = makeNexuizTextLabel(0, _("Nick")));
-		me.TD(me, 1, 4, e = makeNexuizTextLabel(0, _("Position")));
-		me.TD(me, 1, 6.5, e = makeNexuizButton(_("Rank: Points (10-1)"), '0 0 0'));
+	// ==================== Row 0: Pane Headers ====================
+	me.gotoRC(me, 0, 0);
+		me.TD(me, 1, 14, e = makeNexuizTextLabel(0, _("Maps (double-click to vote)")));
+	me.gotoRC(me, 0, 14);
+		me.TD(me, 1, 7.5, e = makeNexuizTextLabel(0, _("Players")));
+	me.gotoRC(me, 0, 21.5);
+		me.TD(me, 1, 4.25, e = makeNexuizButton(_("Top 10 Pts"), '0 0 0'));
 			e.onClick = rankModePoints_onClick;
 			e.onClickEntity = me;
-		me.TD(me, 1, 6.5, e = makeNexuizButton(_("Rank: 1st / 2nd / 3rd"), '0 0 0'));
+			rec_btn_rmode[0] = e;
+		me.TD(me, 1, 4.25, e = makeNexuizButton(_("1st/2nd/3rd"), '0 0 0'));
 			e.onClick = rankModeMedals_onClick;
 			e.onClickEntity = me;
+			rec_btn_rmode[1] = e;
 
-	// Rows 1..9: 3-column Filter & Ranking panel
-	me.TR(me);
-		me.TD(me, 9, 7, nick_list = makeNexuizRecordNickList());
-			nick_list.nexuizFont = 1;
-		me.TD(me, 9, 4, pos_list = makeNexuizRecordPosList());
-			pos_list.nexuizFont = 1;
-		me.TD(me, 9, 13, rank_list = makeNexuizRecordRankList());
-			rank_list.nexuizFont = 1;
-			rank_list.nickList = nick_list;
-
-	// Row 10: Map type filter bar
-	me.gotoRC(me, 10, 0);
-		me.TD(me, 1, 5, e = makeNexuizButton(_("All Maps"), '0 0 0'));
+	// ==================== Pane 1 (Left, cols 0..14): Maps + Map Type Filters ====================
+	me.gotoRC(me, 1, 0);
+		me.TD(me, 18.5, 13.8, record_list = makeNexuizRecordList());
+		record_list.nexuizFont = 1;
+	me.gotoRC(me, 19.6, 0);
+		me.TD(me, 1, 3.0, e = makeNexuizButton(_("All"), '0 0 0'));
 			e.onClick = mapTypeAll_onClick;
 			e.onClickEntity = me;
-		me.TD(me, 1, 6, e = makeNexuizButton(_("Sane Strafe"), '0.25 0.9 0.45'));
+			rec_btn_type[0] = e;
+		me.TD(me, 1, 3.6, e = makeNexuizButton(_("Sane"), '0 0 0'));
 			e.onClick = mapTypeSane_onClick;
 			e.onClickEntity = me;
-		me.TD(me, 1, 6, e = makeNexuizButton(_("Weapons"), '1 0.72 0.22'));
+			rec_btn_type[1] = e;
+		me.TD(me, 1, 3.6, e = makeNexuizButton(_("Weapons"), '0 0 0'));
 			e.onClick = mapTypeWeapons_onClick;
 			e.onClickEntity = me;
-		me.TD(me, 1, 7, e = makeNexuizButton(_("Crazy Long (>1:30)"), '1 0.3 0.25'));
+			rec_btn_type[2] = e;
+		me.TD(me, 1, 3.6, e = makeNexuizButton(_("Long"), '0 0 0'));
 			e.onClick = mapTypeLong_onClick;
 			e.onClickEntity = me;
+			rec_btn_type[3] = e;
 
-	// Rows 11..20: Filtered Map Records list
-	me.gotoRC(me, 11, 0);
-		me.TD(me, 10, 24, record_list = makeNexuizRecordList());
-		record_list.nexuizFont = 1;
+	// ==================== Pane 2 (Middle, cols 14..21.5): Players + Position Filters (1->5) ====================
+	me.gotoRC(me, 1, 14);
+		me.TD(me, 17.4, 7.3, nick_list = makeNexuizRecordNickList());
+		nick_list.nexuizFont = 1;
+	me.gotoRC(me, 18.5, 14);
+		me.TD(me, 1, 2.43, e = makeNexuizButton(_("All"), '0 0 0'));
+			e.onClick = posAll_onClick; e.onClickEntity = me; rec_btn_pos[0] = e;
+		me.TD(me, 1, 2.43, e = makeNexuizButton(_("#1"), '0 0 0'));
+			e.onClick = pos1_onClick; e.onClickEntity = me; rec_btn_pos[1] = e;
+		me.TD(me, 1, 2.43, e = makeNexuizButton(_("#2"), '0 0 0'));
+			e.onClick = pos2_onClick; e.onClickEntity = me; rec_btn_pos[2] = e;
+	me.gotoRC(me, 19.6, 14);
+		me.TD(me, 1, 2.43, e = makeNexuizButton(_("#3"), '0 0 0'));
+			e.onClick = pos3_onClick; e.onClickEntity = me; rec_btn_pos[3] = e;
+		me.TD(me, 1, 2.43, e = makeNexuizButton(_("#4"), '0 0 0'));
+			e.onClick = pos4_onClick; e.onClickEntity = me; rec_btn_pos[4] = e;
+		me.TD(me, 1, 2.43, e = makeNexuizButton(_("#5"), '0 0 0'));
+			e.onClick = pos5_onClick; e.onClickEntity = me; rec_btn_pos[5] = e;
 
-	// Row 21: Action buttons
+	// ==================== Pane 3 (Right, cols 21.5..30): Top 10 Overall + Selected Player Rank ====================
+	me.gotoRC(me, 1, 21.5);
+		me.TD(me, 14.5, 8.5, rank_list = makeNexuizRecordRankList());
+		rank_list.nexuizFont = 1;
+		rank_list.nickList = nick_list;
+	me.gotoRC(me, 15.8, 21.5);
+		me.TD(me, 4.8, 8.5, sel_card = makeNexuizRecordSelectedRank());
+
+	// ==================== Bottom Action Bar (Row 21) ====================
 	me.gotoRC(me, me.rows - 1, 0);
-		me.TD(me, 1, 10, e = makeNexuizButton(_("Call a vote for this map"), '0 0 0'));
+		me.TD(me, 1, 13.8, e = makeNexuizButton(_("Call a vote for this map"), '0 0 0'));
 			e.onClick = gotomapNexuizRecordListDialog;
 			e.onClickEntity = record_list;
 		record_list.onClickEntity = e;
-		me.TD(me, 1, 6, e = makeNexuizButton(_("Refresh"), '0 0 0'));
+		me.TD(me, 1, 7.5, e = makeNexuizButton(_("Refresh"), '0 0 0'));
 			e.onClick = refreshRecords_onClick;
 			e.onClickEntity = me;
-		me.TD(me, 1, 8, e = makeNexuizCommandButton(_("Close"), '0 0 0', "", 1));
+		me.TD(me, 1, 8.7, e = makeNexuizCommandButton(_("Close"), '0 0 0', "", 1));
+
+	record_update_filter_buttons();
 }
 #endif
