@@ -1240,20 +1240,13 @@ void(void) race_records_build_stats {
 		race_stats_med_rank[i] = mrank;
 	}
 
-	// Pack into <=900-byte chunks
+	// Pack into <=900-byte chunks (keep every strcat <= 8 args for QuakeC VM!)
 	string chunk = "";
-	string line;
+	string line, part1, part2;
 	for (i = 0; i < race_stats_count; i++) {
-		line = strcat(
-			ftos(race_stats_pts_rank[i]), "\t",
-			ftos(race_stats_pts[i]), "\t",
-			ftos(race_stats_med_rank[i]), "\t",
-			ftos(race_stats_c1[i]), "\t",
-			ftos(race_stats_c2[i]), "\t",
-			ftos(race_stats_c3[i]), "\t",
-			ftos(race_stats_total[i]), "\t",
-			race_stats_name[i], "\n"
-		);
+		part1 = strcat(ftos(race_stats_pts_rank[i]), "\t", ftos(race_stats_pts[i]), "\t", ftos(race_stats_med_rank[i]), "\t", ftos(race_stats_c1[i]), "\t");
+		part2 = strcat(ftos(race_stats_c2[i]), "\t", ftos(race_stats_c3[i]), "\t", ftos(race_stats_total[i]), "\t", race_stats_name[i]);
+		line = strcat(part1, part2, "\n");
 		if (strlen(chunk) + strlen(line) > 900) {
 			bufstr_add(race_stats_chunks, chunk, TRUE);
 			chunk = "";
