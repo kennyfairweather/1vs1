@@ -31,7 +31,7 @@ CLASS(NexuizRecordListDialog) EXTENDS(NexuizRootDialog)
 	ATTRIB(NexuizRecordListDialog, title, string, _("Records"))
 	ATTRIB(NexuizRecordListDialog, color, vector, SKINCOLOR_DIALOG_TEAMSELECT)
 	ATTRIB(NexuizRecordListDialog, intendedWidth, float, 0.92)
-	ATTRIB(NexuizRecordListDialog, rows, float, 22)
+	ATTRIB(NexuizRecordListDialog, rows, float, 21)
 	ATTRIB(NexuizRecordListDialog, columns, float, 30)
 	ATTRIB(NexuizRecordListDialog, name, string, "RecordList")
 ENDCLASS(NexuizRecordListDialog)
@@ -361,17 +361,6 @@ void fillNexuizRecordListDialog(entity me) {
 		rank_list.nickList = nick_list;
 	me.gotoRC(me, 15.8, 21.5);
 		me.TD(me, 4.8, 8.5, sel_card = makeNexuizRecordSelectedRank());
-
-	// ==================== Bottom Action Bar (Row 21) ====================
-	me.gotoRC(me, me.rows - 1, 0);
-		me.TD(me, 1, 13.8, e = makeNexuizButton(_("Call a vote for this map"), '0 0 0'));
-			e.onClick = gotomapNexuizRecordListDialog;
-			e.onClickEntity = record_list;
-		record_list.onClickEntity = e;
-		me.TD(me, 1, 7.5, e = makeNexuizButton(_("Refresh"), '0 0 0'));
-			e.onClick = refreshRecords_onClick;
-			e.onClickEntity = me;
-		me.TD(me, 1, 8.7, e = makeNexuizCommandButton(_("Close"), '0 0 0', "", 1));
 
 	record_update_filter_buttons();
 }

@@ -27,8 +27,22 @@ void setSelectedNexuizRecordList(entity me, float i) {
 }
 
 void clickListBoxItemNexuizRecordList(entity me, float i, vector where, float doubleclick) {
-	if (doubleclick && i > -1)
-		me.onClickEntity.onClick(me.onClickEntity, me);
+	if (doubleclick && i > -1) {
+		string s = recordfilter_active() ? recordfilter_get(i) : recordlist_get(i);
+		if (s == _("[Loading...]") || s == "(No matching records)" || s == "")
+			return;
+		if (recordfilter_active()) {
+			tokenizebyseparator(s, "\t");
+			s = argv(0);
+		} else {
+			s = str_car(s);
+		}
+		if (s == "" || s == map_shortname)
+			return;
+		localcmd(strcat("cmd vote call gotomap ", s, ";"));
+		GUI_Hide();
+		GUI_Hide();
+	}
 }
 
 void resizeNotifyNexuizRecordList(entity me, vector relOrigin, vector relSize, vector absOrigin, vector absSize) {
