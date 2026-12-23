@@ -39,18 +39,18 @@ ENDCLASS(NexuizRecordListDialog)
 
 #ifdef IMPLEMENTATION
 // Button references for active-filter highlighting
-entity rec_btn_type[4];
+entity rec_btn_type[10];
 entity rec_btn_pos[6];
 entity rec_btn_rmode[2];
 
 void(void) record_update_filter_buttons {
 	float i;
-	for (i = 0; i < 4; i++) {
+	for (i = 0; i < 10; i++) {
 		if (!rec_btn_type[i]) continue;
 		if (i == recordstats_selected_type) {
-			rec_btn_type[i].color = '0.25 0.9 0.45';
-			rec_btn_type[i].colorC = '0.35 1 0.55';
-			rec_btn_type[i].colorF = '0.35 1 0.55';
+			rec_btn_type[i].color = (i >= 5) ? '0.85 0.55 1' : '0.25 0.9 0.45';
+			rec_btn_type[i].colorC = (i >= 5) ? '0.95 0.68 1' : '0.35 1 0.55';
+			rec_btn_type[i].colorF = (i >= 5) ? '0.95 0.68 1' : '0.35 1 0.55';
 		} else {
 			rec_btn_type[i].color = SKINCOLOR_BUTTON_N;
 			rec_btn_type[i].colorC = SKINCOLOR_BUTTON_C;
@@ -233,14 +233,22 @@ void drawNexuizRecordSelectedRank(entity me) {
 
 // --- Button Handlers ---
 void mapType_set(float t) {
+	if (t > 0 && recordstats_selected_type == t)
+		t = 0;
 	if (recordstats_selected_type != t)
 		recordfilter_set(recordstats_selected_player, recordstats_selected_pos, t);
 	record_update_filter_buttons();
 }
-void mapTypeAll_onClick(entity btn, entity me)     { mapType_set(0); }
-void mapTypeSane_onClick(entity btn, entity me)    { mapType_set(1); }
-void mapTypeWeapons_onClick(entity btn, entity me) { mapType_set(2); }
-void mapTypeLong_onClick(entity btn, entity me)    { mapType_set(3); }
+void mapTypeAll_onClick(entity btn, entity me)      { mapType_set(0); }
+void mapTypeSane_onClick(entity btn, entity me)     { mapType_set(1); }
+void mapTypeWeapons_onClick(entity btn, entity me)  { mapType_set(2); }
+void mapTypeLong_onClick(entity btn, entity me)     { mapType_set(3); }
+void mapTypeNew_onClick(entity btn, entity me)      { mapType_set(4); }
+void mapTypeR7_onClick(entity btn, entity me)       { mapType_set(5); }
+void mapTypeBug_onClick(entity btn, entity me)      { mapType_set(6); }
+void mapTypeKool_onClick(entity btn, entity me)     { mapType_set(7); }
+void mapTypePornstar_onClick(entity btn, entity me) { mapType_set(8); }
+void mapTypeRdk_onClick(entity btn, entity me)      { mapType_set(9); }
 
 void posFilter_set(float p) {
 	if (recordstats_selected_pos != p)
@@ -300,27 +308,32 @@ void fillNexuizRecordListDialog(entity me) {
 			e.onClickEntity = me;
 			rec_btn_rmode[1] = e;
 
-	// ==================== Pane 1 (Left, cols 0..14): Maps + Map Type Filters ====================
+	// ==================== Pane 1 (Left, cols 0..14): Maps + Map Type & Series Filters ====================
 	me.gotoRC(me, 1, 0);
-		me.TD(me, 18.5, 13.8, record_list = makeNexuizRecordList());
+		me.TD(me, 17.4, 13.8, record_list = makeNexuizRecordList());
 		record_list.nexuizFont = 1;
+	me.gotoRC(me, 18.5, 0);
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("All"), '0 0 0'));
+			e.onClick = mapTypeAll_onClick; e.onClickEntity = me; rec_btn_type[0] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("Strafe"), '0 0 0'));
+			e.onClick = mapTypeSane_onClick; e.onClickEntity = me; rec_btn_type[1] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("Weapons"), '0 0 0'));
+			e.onClick = mapTypeWeapons_onClick; e.onClickEntity = me; rec_btn_type[2] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("Long"), '0 0 0'));
+			e.onClick = mapTypeLong_onClick; e.onClickEntity = me; rec_btn_type[3] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("New"), '0 0 0'));
+			e.onClick = mapTypeNew_onClick; e.onClickEntity = me; rec_btn_type[4] = e;
 	me.gotoRC(me, 19.6, 0);
-		me.TD(me, 1, 3.0, e = makeNexuizButton(_("All"), '0 0 0'));
-			e.onClick = mapTypeAll_onClick;
-			e.onClickEntity = me;
-			rec_btn_type[0] = e;
-		me.TD(me, 1, 3.6, e = makeNexuizButton(_("Strafe"), '0 0 0'));
-			e.onClick = mapTypeSane_onClick;
-			e.onClickEntity = me;
-			rec_btn_type[1] = e;
-		me.TD(me, 1, 3.6, e = makeNexuizButton(_("Weapons"), '0 0 0'));
-			e.onClick = mapTypeWeapons_onClick;
-			e.onClickEntity = me;
-			rec_btn_type[2] = e;
-		me.TD(me, 1, 3.6, e = makeNexuizButton(_("Long"), '0 0 0'));
-			e.onClick = mapTypeLong_onClick;
-			e.onClickEntity = me;
-			rec_btn_type[3] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("r7"), '0 0 0'));
+			e.onClick = mapTypeR7_onClick; e.onClickEntity = me; rec_btn_type[5] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("bug"), '0 0 0'));
+			e.onClick = mapTypeBug_onClick; e.onClickEntity = me; rec_btn_type[6] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("kool"), '0 0 0'));
+			e.onClick = mapTypeKool_onClick; e.onClickEntity = me; rec_btn_type[7] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("pornstar"), '0 0 0'));
+			e.onClick = mapTypePornstar_onClick; e.onClickEntity = me; rec_btn_type[8] = e;
+		me.TD(me, 1, 2.76, e = makeNexuizButton(_("rdk"), '0 0 0'));
+			e.onClick = mapTypeRdk_onClick; e.onClickEntity = me; rec_btn_type[9] = e;
 
 	// ==================== Pane 2 (Middle, cols 14..21.5): Players + Position Filters (1->5) ====================
 	me.gotoRC(me, 1, 14);
