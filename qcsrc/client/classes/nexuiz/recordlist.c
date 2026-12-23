@@ -42,6 +42,28 @@ void drawListBoxItemNexuizRecordList(entity me, float i, vector absSize, float i
 	if (isSelected)
 		gui_draw_fill('0 0 0', '1 1 0', SKINCOLOR_LISTBOX_SELECTED, SKINALPHA_LISTBOX_SELECTED);
 
+	if (recordfilter_active()) {
+		string s = recordfilter_get(i);
+		if (s == "[Loading...]" || s == "(No matching records)" || s == "") {
+			gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, s, me.realFontSize, SKINCOLOR_TEXT, SKINALPHA_TEXT, 0);
+			me.nItems = max(1, recordfilter_size());
+			return;
+		}
+		float n = tokenizebyseparator(s, "\t");
+		string record_map = argv(0);
+		string record_pos = (n > 1) ? strcat("#", argv(1)) : "";
+		string record_time = (n > 2) ? argv(2) : "";
+		string record_name = (n > 3) ? argv(3) : "";
+		vector c = (record_map == map_shortname) ? SKINCOLOR_TEXT_HIGHLIGHTED : SKINCOLOR_TEXT;
+
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX, record_map, me.realFontSize, c, SKINALPHA_TEXT, 0);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.38 0 0', record_pos, me.realFontSize, '1 0.85 0.3', SKINALPHA_TEXT, 0);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.48 0 0', record_time, me.realFontSize, c, SKINALPHA_TEXT, 0);
+		gui_draw_text(me.realUpperMargin * eY + me.columnNameOrigin * eX + '0.66 0 0', record_name, me.realFontSize, c, SKINALPHA_TEXT, 1);
+		me.nItems = max(1, recordfilter_size());
+		return;
+	}
+
 	string s = recordlist_get(i);
 	string record_map = str_car(s);
 	s = str_cdr(s);

@@ -6,6 +6,7 @@ float race_records_date[10];
 string race_records_id[10];
 entity race_records_sender;
 float race_records_modified;
+float race_stats_dirty;
 
 void(void) race_records_load;
 void(void) race_records_save;
@@ -18,3 +19,5 @@ void(string n, string id) race_records_link_name_to_id;
 float(string cmd, float argc) race_records_cmd;
 void(string id, string name) race_records_id_ref_counter_increase;
 float(string id) race_records_id_ref_counter_decrease;
+void(entity cl, float chunk_idx) race_records_send_stats_chunk;
+void(entity cl, float player_idx, float pos_filter, float chunk_idx) race_records_send_filter_chunk;

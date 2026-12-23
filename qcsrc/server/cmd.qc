@@ -741,6 +741,12 @@ void(string s) cmd_client {
 				net_write_string(MSG_ONE, "");
 			}
 		}
+	} else if (cmd == "recordstats" && tokens == 2) {
+		if (!map_finished && (self.flags & FLAG_CLIENT))
+			race_records_send_stats_chunk(self, floor(stof(argv(1))));
+	} else if (cmd == "recordfilter" && tokens == 4) {
+		if (!map_finished && (self.flags & FLAG_CLIENT))
+			race_records_send_filter_chunk(self, floor(stof(argv(1))), floor(stof(argv(2))), floor(stof(argv(3))));
 
 	} else {
 		if (cmd != "status")

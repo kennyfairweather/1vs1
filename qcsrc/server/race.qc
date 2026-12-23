@@ -1248,7 +1248,7 @@ float(string cmd, float argc) race_cmd_client_handle {
 var void(void(string item, string cmd) send_item) race_gamemenu_send_next;
 void race_gamemenu_send(void(string item, string cmd) send_item) {
 	send_item("Respawn", "kill;");
-	send_item("Map records...", "cl_cmd recordlist;");
+	send_item("Records...", "cl_cmd recordlist;");
 	send_item("Save position", "cmd saveposition;");
 	send_item("Restore position", "cmd restoreposition;");
 	race_gamemenu_send_next(send_item);

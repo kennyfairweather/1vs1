@@ -833,6 +833,7 @@ float(string name, string client_id, float checktime, float _speed, float _date)
 				race_records_date[i] = stof(strftime(TRUE, "%y%m%d%H%M"));
 
 			race_records_modified = TRUE;
+			race_stats_dirty = TRUE;
 			return i + 1;
 		}
 		n = race_records_name[i];
@@ -1094,4 +1095,292 @@ float(string id) race_records_id_ref_counter_decrease {
 		db_put(db_server, strcat("raceid2n_rc/", id), ftos(c));
 
 	return c;
+}
+
+#define RACE_STATS_MAX_PLAYERS 256
+float race_stats_count;
+float race_stats_chunks;
+string race_stats_key[RACE_STATS_MAX_PLAYERS];
+string race_stats_name[RACE_STATS_MAX_PLAYERS];
+float race_stats_pts[RACE_STATS_MAX_PLAYERS];
+float race_stats_c1[RACE_STATS_MAX_PLAYERS];
+float race_stats_c2[RACE_STATS_MAX_PLAYERS];
+float race_stats_c3[RACE_STATS_MAX_PLAYERS];
+float race_stats_total[RACE_STATS_MAX_PLAYERS];
+float race_stats_pts_rank[RACE_STATS_MAX_PLAYERS];
+float race_stats_med_rank[RACE_STATS_MAX_PLAYERS];
+.float recordfilter_chunks;
+.string recordfilter_sig;
+
+float(string k, string n) race_stats_find_or_add {
+	float i;
+	for (i = 0; i < race_stats_count; i++) {
+		if (race_stats_key[i] == k) {
+			if (n != "" && race_stats_name[i] == "") {
+				str_unzone_ifneeded(race_stats_name[i]);
+				race_stats_name[i] = str_zone_ifneeded(n);
+			}
+			return i;
+		}
+	}
+	if (race_stats_count >= RACE_STATS_MAX_PLAYERS)
+		return -1;
+
+	i = race_stats_count;
+	race_stats_count++;
+	race_stats_key[i] = str_zone_ifneeded(k);
+	race_stats_name[i] = str_zone_ifneeded(n);
+	race_stats_pts[i] = 0;
+	race_stats_c1[i] = 0;
+	race_stats_c2[i] = 0;
+	race_stats_c3[i] = 0;
+	race_stats_total[i] = 0;
+	return i;
+}
+
+void(float i, float j) race_stats_swap {
+	string ts;
+	float tf;
+	ts = race_stats_key[i]; race_stats_key[i] = race_stats_key[j]; race_stats_key[j] = ts;
+	ts = race_stats_name[i]; race_stats_name[i] = race_stats_name[j]; race_stats_name[j] = ts;
+	tf = race_stats_pts[i]; race_stats_pts[i] = race_stats_pts[j]; race_stats_pts[j] = tf;
+	tf = race_stats_c1[i]; race_stats_c1[i] = race_stats_c1[j]; race_stats_c1[j] = tf;
+	tf = race_stats_c2[i]; race_stats_c2[i] = race_stats_c2[j]; race_stats_c2[j] = tf;
+	tf = race_stats_c3[i]; race_stats_c3[i] = race_stats_c3[j]; race_stats_c3[j] = tf;
+	tf = race_stats_total[i]; race_stats_total[i] = race_stats_total[j]; race_stats_total[j] = tf;
+}
+
+void(void) race_records_build_stats {
+	float i, j, idx;
+	for (i = 0; i < race_stats_count; i++) {
+		str_unzone_ifneeded(race_stats_key[i]);
+		str_unzone_ifneeded(race_stats_name[i]);
+		race_stats_key[i] = "";
+		race_stats_name[i] = "";
+	}
+	race_stats_count = 0;
+	if (race_stats_chunks > 0)
+		buf_del(race_stats_chunks);
+	race_stats_chunks = buf_create();
+
+	string rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
+	map_info_enumerate();
+	map_info_filter_game_type(MAP_INFO_TYPE_CTS, map_info_required_flags(), map_info_forbidden_flags(), 1);
+	string m, s, p, id, n, k;
+	float t;
+	for (i = 0; i < map_info_count; ++i) {
+		m = map_info_glob_item(map_info_filter_list_lookup(i));
+		if (m == mapname) {
+			for (j = 0; j < 10; ++j) {
+				if (race_records_time[j] <= 0)
+					break;
+				id = race_records_id[j];
+				n = race_records_name[j];
+				if (id != "") {
+					string nm = db_get(db_server, strcat("raceid2n/", id));
+					if (nm != "") n = nm;
+					k = strcat("id:", id);
+				} else {
+					if (n == "") continue;
+					k = strcat("n:", n);
+				}
+				idx = race_stats_find_or_add(k, n);
+				if (idx >= 0) {
+					race_stats_pts[idx] += (10 - j);
+					if (j == 0) race_stats_c1[idx] += 1;
+					else if (j == 1) race_stats_c2[idx] += 1;
+					else if (j == 2) race_stats_c3[idx] += 1;
+					race_stats_total[idx] += 1;
+				}
+			}
+			continue;
+		}
+		s = strcat(m, rpath);
+		for (j = 0; j < 10; ++j) {
+			p = (j > 0) ? strcat(ftos(j), "/") : "";
+			t = stof(db_get(db_server, strcat(s, p, "time")));
+			if (t <= 0)
+				break;
+			id = db_get(db_server, strcat(s, p, "id"));
+			if (id != "") {
+				n = db_get(db_server, strcat("raceid2n/", id));
+				if (n == "") n = db_get(db_server, strcat(s, p, "netname"));
+				k = strcat("id:", id);
+			} else {
+				n = db_get(db_server, strcat(s, p, "netname"));
+				if (n == "") continue;
+				k = strcat("n:", n);
+			}
+			idx = race_stats_find_or_add(k, n);
+			if (idx >= 0) {
+				race_stats_pts[idx] += (10 - j);
+				if (j == 0) race_stats_c1[idx] += 1;
+				else if (j == 1) race_stats_c2[idx] += 1;
+				else if (j == 2) race_stats_c3[idx] += 1;
+				race_stats_total[idx] += 1;
+			}
+		}
+	}
+	map_info_clear_temps();
+
+	// Sort descending by points (tie-break: c1, c2, c3)
+	for (i = 0; i < race_stats_count; i++) {
+		for (j = i + 1; j < race_stats_count; j++) {
+			float better = FALSE;
+			if (race_stats_pts[j] > race_stats_pts[i]) better = TRUE;
+			else if (race_stats_pts[j] == race_stats_pts[i]) {
+				if (race_stats_c1[j] > race_stats_c1[i]) better = TRUE;
+				else if (race_stats_c1[j] == race_stats_c1[i] && race_stats_c2[j] > race_stats_c2[i]) better = TRUE;
+				else if (race_stats_c1[j] == race_stats_c1[i] && race_stats_c2[j] == race_stats_c2[i] && race_stats_c3[j] > race_stats_c3[i]) better = TRUE;
+			}
+			if (better)
+				race_stats_swap(i, j);
+		}
+	}
+
+	// Compute Points rank and Medals (1st/2nd/3rd) rank
+	for (i = 0; i < race_stats_count; i++) {
+		race_stats_pts_rank[i] = i + 1;
+		float mrank = 1;
+		for (j = 0; j < race_stats_count; j++) {
+			if (j == i) continue;
+			if (race_stats_c1[j] > race_stats_c1[i]) mrank++;
+			else if (race_stats_c1[j] == race_stats_c1[i]) {
+				if (race_stats_c2[j] > race_stats_c2[i]) mrank++;
+				else if (race_stats_c2[j] == race_stats_c2[i]) {
+					if (race_stats_c3[j] > race_stats_c3[i]) mrank++;
+					else if (race_stats_c3[j] == race_stats_c3[i] && race_stats_pts[j] > race_stats_pts[i]) mrank++;
+				}
+			}
+		}
+		race_stats_med_rank[i] = mrank;
+	}
+
+	// Pack into <=900-byte chunks
+	string chunk = "";
+	string line;
+	for (i = 0; i < race_stats_count; i++) {
+		line = strcat(
+			ftos(race_stats_pts_rank[i]), "\t",
+			ftos(race_stats_pts[i]), "\t",
+			ftos(race_stats_med_rank[i]), "\t",
+			ftos(race_stats_c1[i]), "\t",
+			ftos(race_stats_c2[i]), "\t",
+			ftos(race_stats_c3[i]), "\t",
+			ftos(race_stats_total[i]), "\t",
+			race_stats_name[i], "\n"
+		);
+		if (strlen(chunk) + strlen(line) > 900) {
+			bufstr_add(race_stats_chunks, chunk, TRUE);
+			chunk = "";
+		}
+		chunk = strcat(chunk, line);
+	}
+	if (chunk != "")
+		bufstr_add(race_stats_chunks, chunk, TRUE);
+
+	race_stats_dirty = FALSE;
+}
+
+void(entity cl, float chunk_idx) race_records_send_stats_chunk {
+	if (race_stats_dirty || !race_stats_chunks)
+		race_records_build_stats();
+
+	msg_entity = cl;
+	net_write_byte(MSG_ONE, SVC_TEMPENTITY);
+	net_write_byte(MSG_ONE, NET_TE_CSQC_RECORDSTATS);
+	net_write_byte(MSG_ONE, 0);
+	net_write_byte(MSG_ONE, chunk_idx);
+	if (chunk_idx >= 0 && chunk_idx < buf_getsize(race_stats_chunks))
+		net_write_string(MSG_ONE, bufstr_get(race_stats_chunks, chunk_idx));
+	else
+		net_write_string(MSG_ONE, "");
+}
+
+void(entity cl, float player_idx, float pos_filter, float chunk_idx) race_records_send_filter_chunk {
+	if (race_stats_dirty || !race_stats_chunks)
+		race_records_build_stats();
+
+	string sig = strcat(ftos(player_idx), ":", ftos(pos_filter));
+	if (chunk_idx == 0 || cl.recordfilter_sig != sig || cl.recordfilter_chunks <= 0) {
+		str_unzone_ifneeded(cl.recordfilter_sig);
+		cl.recordfilter_sig = str_zone_ifneeded(sig);
+		if (cl.recordfilter_chunks > 0)
+			buf_del(cl.recordfilter_chunks);
+		cl.recordfilter_chunks = buf_create();
+
+		if (player_idx >= 0 && player_idx < race_stats_count) {
+			string target_key = race_stats_key[player_idx];
+			string rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
+			map_info_enumerate();
+			map_info_filter_game_type(MAP_INFO_TYPE_CTS, map_info_required_flags(), map_info_forbidden_flags(), 1);
+			string m, s, p, id, n, k, chunk = "", line;
+			float i, j, j_start, j_end, t;
+			j_start = (pos_filter >= 1 && pos_filter <= 10) ? (pos_filter - 1) : 0;
+			j_end = (pos_filter >= 1 && pos_filter <= 10) ? pos_filter : 10;
+			for (i = 0; i < map_info_count; ++i) {
+				m = map_info_glob_item(map_info_filter_list_lookup(i));
+				if (m == mapname) {
+					for (j = j_start; j < j_end; ++j) {
+						t = race_records_time[j];
+						if (t <= 0) continue;
+						id = race_records_id[j];
+						n = race_records_name[j];
+						if (id != "") {
+							string nm = db_get(db_server, strcat("raceid2n/", id));
+							if (nm != "") n = nm;
+							k = strcat("id:", id);
+						} else {
+							k = strcat("n:", n);
+						}
+						if (k == target_key) {
+							line = strcat(m, "\t", ftos(j + 1), "\t", time_mmssss(t), "\t", n, "\n");
+							if (strlen(chunk) + strlen(line) > 900) {
+								bufstr_add(cl.recordfilter_chunks, chunk, TRUE);
+								chunk = "";
+							}
+							chunk = strcat(chunk, line);
+						}
+					}
+					continue;
+				}
+				s = strcat(m, rpath);
+				for (j = j_start; j < j_end; ++j) {
+					p = (j > 0) ? strcat(ftos(j), "/") : "";
+					t = stof(db_get(db_server, strcat(s, p, "time")));
+					if (t <= 0) continue;
+					id = db_get(db_server, strcat(s, p, "id"));
+					if (id != "") {
+						n = db_get(db_server, strcat("raceid2n/", id));
+						if (n == "") n = db_get(db_server, strcat(s, p, "netname"));
+						k = strcat("id:", id);
+					} else {
+						n = db_get(db_server, strcat(s, p, "netname"));
+						k = strcat("n:", n);
+					}
+					if (k == target_key) {
+						line = strcat(m, "\t", ftos(j + 1), "\t", time_mmssss(t), "\t", n, "\n");
+						if (strlen(chunk) + strlen(line) > 900) {
+							bufstr_add(cl.recordfilter_chunks, chunk, TRUE);
+							chunk = "";
+						}
+						chunk = strcat(chunk, line);
+					}
+				}
+			}
+			map_info_clear_temps();
+			if (chunk != "")
+				bufstr_add(cl.recordfilter_chunks, chunk, TRUE);
+		}
+	}
+
+	msg_entity = cl;
+	net_write_byte(MSG_ONE, SVC_TEMPENTITY);
+	net_write_byte(MSG_ONE, NET_TE_CSQC_RECORDSTATS);
+	net_write_byte(MSG_ONE, 1);
+	net_write_byte(MSG_ONE, chunk_idx);
+	if (chunk_idx >= 0 && chunk_idx < buf_getsize(cl.recordfilter_chunks))
+		net_write_string(MSG_ONE, bufstr_get(cl.recordfilter_chunks, chunk_idx));
+	else
+		net_write_string(MSG_ONE, "");
 }
