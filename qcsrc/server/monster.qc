@@ -607,7 +607,12 @@ void monster_spawn_think() {
 }
 
 void monster_spawn_use() {
-	if not(self.spawnflags & 1)
+	// Quake 1 monster_* entities (without "_spawn" suffix) use targetname for one-shot
+	// wake/ambush triggers; don't reset and respawn them infinitely on repeated triggers.
+	if (strstrofs(self.classname, "_spawn", 0) < 0) {
+		if (self.teleport_time)
+			return;
+	} else if not(self.spawnflags & 1)
 		self.reset();
 
 	if (activator)
