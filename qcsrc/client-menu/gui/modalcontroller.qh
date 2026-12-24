@@ -1,0 +1,24 @@
+entity(void) gui_modalcontroller_spawn;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity) draw;
+.void(entity, entity, vector, vector, float) addItem;
+.void(entity, entity, vector, vector, float) showChild;
+.void(entity, entity, float) hideChild;
+.void(entity, float) hideAll;
+.void(entity, entity, vector, vector, float) addItem;
+.void(entity, entity, entity) addTab;
+.void(entity, entity) initializeDialog;
+.void(entity, entity, float, float) switchState;
+.vector origin;
+.vector size;
+.entity previousButton;
+.float fadedAlpha;
+.float instanceOfModalController;
+
+.entity tabSelectingButton;
+.vector origin;
+.vector size;
+void(entity button, entity tab) gui_modalcontroller_tab_click; // assumes a button has set the above fields to its own absolute origin, its size, and the tab to activate
+void(entity button, entity tab) gui_modalcontroller_open_click; // assumes a button has set the above fields to its own absolute origin, its size, and the tab to activate
+void(entity button, entity tab, vector theOrigin, vector theSize) gui_modalcontroller_origin_open_click;
+void(entity button, entity tab) gui_modalcontroller_close_click; // assumes a button has set the above fields to the tab to close

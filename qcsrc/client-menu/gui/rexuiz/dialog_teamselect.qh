@@ -1,0 +1,13 @@
+entity(void) gui_rexuiz_dialog_teamselect_spawn;
+.void(entity) fill;
+.void(entity) showNotify;
+.string title;
+.vector color;
+.float intendedWidth;
+.float rows;
+.float columns;
+.string name;
+.entity team1;
+.entity team2;
+.entity team3;
+.entity team4;

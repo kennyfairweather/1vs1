@@ -1,0 +1,9 @@
+entity(void) gui_rexuiz_textlabel_spawn;
+.void(entity, float, string) configureNexuizTextLabel;
+.void(entity) draw;
+.float fontSize;
+.float alpha;
+.float disabledAlpha;
+.vector colorL;
+
+entity(float theAlign, string theText) gui_rexuiz_textlabel_make;

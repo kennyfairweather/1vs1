@@ -1,0 +1,15 @@
+entity(void) gui_borderimage_spawn;
+.void(entity, string, float, vector, string, float) configureBorderImage;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity) draw;
+.string src;
+.float borderHeight;
+.vector borderVec;
+.vector color;
+.entity closeButton;
+.vector realFontSize_Nexposeed;
+.vector realOrigin_Nexposeed;
+.float isNexposeeTitleBar;
+.float zoomedOutTitleBarPosition;
+.float zoomedOutTitleBar;
+.float borderLines;

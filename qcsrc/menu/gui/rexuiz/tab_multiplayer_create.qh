@@ -1,0 +1,15 @@
+entity(void) rexuiz_gui_tab_multiplayer_create_spawn;
+.void(entity) fill;
+.void(entity) gameTypeChangeNotify;
+.string title;
+.float intendedWidth;
+.float rows;
+.float columns;
+.float isSinglePlayer;
+.entity mapListBox;
+.entity sliderFraglimit;
+.entity sliderTimelimit;
+.entity sliderTeams;
+.entity checkboxFraglimit;
+
+entity(float single) rexuiz_gui_tab_multiplayer_create_make;

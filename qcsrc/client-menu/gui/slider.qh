@@ -1,0 +1,38 @@
+// Note:
+//   to use this, you FIRST call configureSliderVisuals, then configureSliderValues
+entity(void) gui_slider_spawn;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity, float, float, float, string) configureSliderVisuals;
+.void(entity, float, float, float, float, float, float) configureSliderValues;
+.void(entity) draw;
+.float(entity, float, float, float) keyDown;
+.float(entity, vector) mousePress;
+.float(entity, vector) mouseDrag;
+.float(entity, vector) mouseRelease;
+.string(entity, float) valueToText;
+.string(entity) toString;
+.void(entity, float) setValue;
+.void(entity) showNotify;
+.string src;
+.float focusable;
+.float value;
+.float valueMin;
+.float valueMax;
+.float valueStep;
+.float valueDigits;
+.float valueKeyStep;
+.float valuePageStep;
+.float valueDisplayMultiplier;
+.float textSpace;
+.float controlWidth;
+.float pressed;
+.float pressOffset;
+.float previousValue;
+.vector tolerance;
+.float disabled;
+.vector color;
+.vector color2;
+.vector colorD;
+.vector colorC;
+.vector colorF;
+.float disabledAlpha;

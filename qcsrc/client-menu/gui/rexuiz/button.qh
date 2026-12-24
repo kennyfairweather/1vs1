@@ -1,0 +1,13 @@
+entity(void) gui_rexuiz_button_spawn;
+.void(entity, string, vector) configureNexuizButton;
+.float fontSize;
+.string image;
+.string grayImage;
+.vector color;
+.vector colorC;
+.vector colorF;
+.vector colorD;
+.float alpha;
+.float disabledAlpha;
+
+entity(string theText, vector theColor) gui_rexuiz_button_make;

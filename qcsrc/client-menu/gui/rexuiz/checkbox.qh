@@ -1,0 +1,19 @@
+entity(void) gui_rexuiz_checkbox_spawn;
+.void(entity, float, float, string, string) configureNexuizCheckBox;
+.void(entity, float) setChecked;
+.float fontSize;
+.string image;
+.float yesValue;
+.float noValue;
+.vector color;
+.vector colorC;
+.vector colorF;
+.vector colorD;
+.string cvarName;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+.float alpha;
+.float disabledAlpha;
+
+entity(float isInverted, string theCvar, string theText) gui_rexuiz_checkbox_make;
+entity(float theYesValue, float theNoValue, string theCvar, string theText) gui_rexuiz_checkbox_make2;

@@ -1,0 +1,11 @@
+entity(void) gui_rexuiz_tab_settings_game_spawn;
+.void(entity) fill;
+.void(entity) draw;
+.string title;
+.float intendedWidth;
+.float rows;
+.float columns;
+.entity playerNameLabel;
+.float playerNameLabelAlpha;
+
+entity(void) gui_rexuiz_tab_settings_game_make;

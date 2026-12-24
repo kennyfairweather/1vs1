@@ -51,46 +51,60 @@ vector weapon_adjust = '10 0 -15';
 .vector weapon_morph4angles;
 .float  weapon_morph4time;
 
-float(float w) weapon_ammo_check {
-	entity e = weapon_info(w);
-	if (e.ammo_rockets) {
-		if (e.items & IT_SHELLS) {
-			return e.ammo_rockets <= self.ammo_shells;
-		} else if (e.items & IT_CELLS) {
-			return e.ammo_rockets <= self.ammo_cells;
-		} else if (e.items & IT_ROCKETS) {
-			return e.ammo_rockets <= self.ammo_rockets;
-		} else if (e.items & IT_NAILS) {
-			return e.ammo_rockets <= self.ammo_nails;
+float(entity wi) weapon_ammo_check {
+	if (wi.ammo_rockets) {
+		if (wi.items & ITEM_SHELLS) {
+			if (wi.ammo_rockets > self.ammo_shells) {
+				return 0;
+			} else if (self.ammo_shells <= g_weapon_ammo_shells_low) {
+				return 1;
+			}
+		} else if (wi.items & ITEM_CELLS) {
+			if (wi.ammo_rockets > self.ammo_cells) {
+				return 0;
+			} else if (self.ammo_cells <= g_weapon_ammo_cells_low) {
+				return 1;
+			}
+		} else if (wi.items & ITEM_ROCKETS) {
+			if (wi.ammo_rockets > self.ammo_rockets) {
+				return 0;
+			} else if (self.ammo_rockets <= g_weapon_ammo_rockets_low) {
+				return 1;
+			}
+		} else if (wi.items & ITEM_NAILS) {
+			if (wi.ammo_rockets > self.ammo_nails) {
+				return 0;
+			} else if (self.ammo_nails <= g_weapon_ammo_bullets_low) {
+				return 1;
+			}
 		}
-		return FALSE;
 	}
-	return TRUE;
+	return 2;
 }
 
 float(float w, float secondary) weapon_ammo_check_secondary {
 	entity e = weapon_info(w);
 	if (secondary) {
 		if (e.ammo_nails) {
-			if (e.items & IT_SHELLS) {
+			if (e.items & ITEM_SHELLS) {
 				return e.ammo_nails <= self.ammo_shells;
-			} else if (e.items & IT_CELLS) {
+			} else if (e.items & ITEM_CELLS) {
 				return e.ammo_nails <= self.ammo_cells;
-			} else if (e.items & IT_ROCKETS) {
+			} else if (e.items & ITEM_ROCKETS) {
 				return e.ammo_nails <= self.ammo_rockets;
-			} else if (e.items & IT_NAILS) {
+			} else if (e.items & ITEM_NAILS) {
 				return e.ammo_nails <= self.ammo_nails;
 			}
 		}
 	} else {
 		if (e.ammo_shells) {
-			if (e.items & IT_SHELLS) {
+			if (e.items & ITEM_SHELLS) {
 				return e.ammo_shells <= self.ammo_shells;
-			} else if (e.items & IT_CELLS) {
+			} else if (e.items & ITEM_CELLS) {
 				return e.ammo_shells <= self.ammo_cells;
-			} else if (e.items & IT_ROCKETS) {
+			} else if (e.items & ITEM_ROCKETS) {
 				return e.ammo_shells <= self.ammo_rockets;
-			} else if (e.items & IT_NAILS) {
+			} else if (e.items & ITEM_NAILS) {
 				return e.ammo_shells <= self.ammo_nails;
 			}
 		}
@@ -341,7 +355,7 @@ vector(entity own, float wpn, float doreduce, vector org, vector velo) weapon_th
 	entity_move_out_of_solid_with_type(wep, TRACE_MOVE_NORMAL);
 	wep.think = weapon_thrown_think;
 	wep.nextthink = time + 0.5;
-	if (wa == IT_SUPERWEAPON || (wa == 0 && !g_weapon_throw_noammo)) { //probably this code not needed
+	if (wa == ITEM_SUPERWEAPON || (wa == 0 && !g_weapon_throw_noammo)) { //probably this code not needed
 		return '0 0 0';
 	}
 	thisammo = 0;
@@ -368,10 +382,10 @@ float(float w) weapon_throwable {
 
 	wa = weapon_ammo_item_code(w);
 	if ((player_start_weapons & wi.weapons) || (player_start_weapons_extra & wi.weapons_extra)) {
-		if (wa == IT_SUPERWEAPON && (player_start_items & IT_UNLIMITED_SUPERWEAPONS))
+		if (wa == ITEM_SUPERWEAPON && (player_start_items & ITEM_UNLIMITED_SUPERWEAPONS))
 			return 0;
 
-		if (wa != IT_SUPERWEAPON && (player_start_items & IT_UNLIMITED_WEAPON_AMMO))
+		if (wa != ITEM_SUPERWEAPON && (player_start_items & ITEM_UNLIMITED_WEAPON_AMMO))
 			return 0;
 
 		// start weapons that take no ammo can't be dropped (this prevents dropping the laser, as long as it continues to use no ammo)
@@ -427,9 +441,9 @@ void(vector velo, float doreduce) weapon_throw {
 	if (self.health >= 1) {
 		if (clienttype(self) == VM_CLIENTTYPE_REAL) {
 			if not(a_x)
-				print_to(self, PRINT_INFO, "You dropped the ^2{1}", weapon_name(w), "", "");
+				print_to(self, PRINT_INFO, "You dropped the ^2{1}", wi.message, "", "");
 			else
-				print_to(self, PRINT_INFO, "You dropped the ^2{1} with {2} {3}", weapon_name(w), ftos(a_y), item_counter_field_name(a_x));
+				print_to(self, PRINT_INFO, "You dropped the ^2{1} with {2} {3}", wi.message, ftos(a_y), item_counter_field_name(a_x));
 		}
 	}
 }
@@ -455,19 +469,19 @@ float(entity cl, float wpn, float andammo, float complain) weapon_carried {
 	}
 	if ((cl.weapons & wi.weapons) || (cl.weapons_extra & wi.weapons_extra)) {
 		if (andammo) {
-			if (cl.items & IT_UNLIMITED_WEAPON_AMMO) {
+			if (cl.items & ITEM_UNLIMITED_WEAPON_AMMO) {
 				f = 1;
 			} else {
 				oldself = self;
 				self = cl;
-				f = weapon_ammo_check(wpn);
+				f = weapon_ammo_check(wi);
 				self = oldself;
 			}
 			if (!f) {
 				if (complain)
 				if (clienttype(cl) == VM_CLIENTTYPE_REAL) {
 					sound_play2(cl, "weapons/unavailable.wav");
-					print_to(cl, PRINT_INFO, "You don't have any ammo for the ^2{1}", weapon_name(wpn), "", "");
+					print_to(cl, PRINT_INFO, "You don't have any ammo for the ^2{1}", wi.message, "", "");
 				}
 				return FALSE;
 			}
@@ -477,7 +491,7 @@ float(entity cl, float wpn, float andammo, float complain) weapon_carried {
 	if (complain)
 	if (clienttype(cl) == VM_CLIENTTYPE_REAL) {
 		if ((weapon_spawned_list & wi.weapons) || (weapon_spawned_extra_list & wi.weapons_extra)) {
-			print_to(cl, PRINT_INFO, "You do not have the ^2{1}", weapon_name(wpn), "", "");
+			print_to(cl, PRINT_INFO, "You do not have the ^2{1}", wi.message, "", "");
 			if (g_showweaponspawns)
 			if (self.client_flags & CLIENT_FLAG_SHOWWEAPONS) {
 				entity e;
@@ -511,6 +525,7 @@ void(void) weapon_frame {
 	vector fo, ri, up;
 	self.ammoclip = 0;
 	makevectors(self.v_angle);
+	self.items &= ~(ITEM_LOW_AMMO | ITEM_NO_AMMO);
 	if (plugin_chain_weapon_frame_handle())
 		return;
 
@@ -519,7 +534,7 @@ void(void) weapon_frame {
 
 	float _switchweapon = plugin_chain_weapon_frame_switch_mod(self.switchweapon);
 	if (!self.weapon) {
-		self.items &= ~IT_AMMO;
+		self.items &= ~ITEM_AMMO;
 		self.weaponname = "";
 	}
 	fo = v_forward; // save them in case the weapon think functions change it
@@ -552,12 +567,17 @@ void(void) weapon_frame {
 			weapon_thinkf(WEAPON_FRAME_DONTCHANGE, g_balance_weaponswitchdelay, weapon_clear);
 		}
 	}
-	entity wi;
-	if (self.weapon)
-		wi = weapon_info(self.weapon);
-	else
-		wi = NULL;
-
+	entity wi = NULL;
+	if (self.weapon) {
+		if not(self.items & ITEM_UNLIMITED_WEAPON_AMMO) {
+			wi = weapon_info(self.weapon);
+			float ac = weapon_ammo_check(wi);
+			if not(ac)
+				self.items |= ITEM_NO_AMMO;
+			else if (ac == 1)
+				self.items |= ITEM_LOW_AMMO;
+		}
+	}
 	// call the think code which may fire the weapon
 	// and do so multiple times to resolve framerate dependency issues if the
 	// server framerate is very low and the weapon fire rate very high
@@ -684,7 +704,7 @@ void(float wpn) weapon_defaultspawnfunc {
 	// set the respawntime in advance (so replaced weapons can copy it)
 	if (!self.respawntime) {
 		e = weapon_info(wpn);
-		if (e.items == IT_SUPERWEAPON) {
+		if (e.items == ITEM_SUPERWEAPON) {
 			self.respawntime = g_pickup_respawntime_powerup;
 			self.respawntimejitter = g_pickup_respawntimejitter_powerup;
 		} else {
@@ -695,7 +715,7 @@ void(float wpn) weapon_defaultspawnfunc {
 	e = weapon_info(wpn);
 	self.weapons = e.weapons;
 	self.weapons_extra = e.weapons_extra;
-	if (e.items && e.items != IT_SUPERWEAPON) {
+	if (e.items && e.items != ITEM_SUPERWEAPON) {
 		if (!g_weapon_pickup_no_ammo || self.classname == "droppedweapon") {
 			for (i = 0, j = 1; i < 24; ++i, j *= 2) {
 				if (e.items & j) {
@@ -732,8 +752,8 @@ void(float wpn) weapon_defaultspawnfunc {
 void(float windex) weapon_setup {
 	entity e;
 	e = weapon_info(windex);
-	self.items &= ~IT_AMMO;
-	self.items |= (e.items & IT_AMMO);
+	self.items &= ~ITEM_AMMO;
+	self.items |= (e.items & ITEM_AMMO);
 	// the two weapon entities will notice this has changed and update their models
 	self.weapon = windex;
 	self.weaponname = e.mdl;
@@ -766,7 +786,7 @@ float(float secondary, float attacktime) weapon_prepareattack {
 	if not(player_can_fire(self, TRUE))
 		return FALSE;
 
-	if not(self.items & IT_UNLIMITED_WEAPON_AMMO)
+	if not(self.items & ITEM_UNLIMITED_WEAPON_AMMO)
 	if not(weapon_ammo_check_secondary(self.weapon, secondary)) {
 		if (akimbo_active(self) < 2) {
 			float f = weapon_best(self);
@@ -1016,23 +1036,20 @@ void(entity ent, vector s_forward, float recoil, string snd, float maxhits) weap
 		} else
 			ent.punchangle_x = min(ent.punchangle_x, recoil * -1);
 	}
-	if (akimbo_active(ent) || vecs == '0 0 0')
+	if (plugin_chain_weapon_setup_shotdir_hanlde(ent, s_forward, snd)) {
+	} else if (vecs == '0 0 0')
 		weapon_shotdir = s_forward;
 	else {
 		float dphitcontentsmask_save = ent.dphitcontentsmask;
 		ent.dphitcontentsmask = VM_DPCONTENTS_SOLID | VM_DPCONTENTS_BODY | VM_DPCONTENTS_CORPSE;
 		warpzone_trace_line(o, o + s_forward * WORLD_MAX_SHOT_DISTANCE, TRACE_MOVE_NOMONSTERS, ent);
 		ent.dphitcontentsmask = dphitcontentsmask_save;
-		weapon_shotpoint = warpzone_untransform_origin(warpzone_trace_transform, trace_endpos);
-		weapon_shotdir = normalize(weapon_shotpoint - weapon_shotorg);
+		weapon_shotdir = normalize(warpzone_untransform_origin(warpzone_trace_transform, trace_endpos) - weapon_shotorg);
 	}
 	if (ent.lastshot_time < time) {
-		if (snd != "")
+		if (snd != "") {
 			sound (ent, CHAN_WEAPON, snd, VOL_BASE, ATTN_NORM);
-
-		if (ent.items & IT_STRENGTH)
-			sound (ent, CHAN_AUTO, "weapons/strength_fire.wav", VOL_BASE, ATTN_NORM);
-
+		}
 		ent.lastshot_time = time;
 	}
 }
@@ -1298,6 +1315,10 @@ void(void) weapon_init {
 	CVAR_CACHE(g_weapon_switch_to_empty);
 	CVAR_CACHE(g_showweaponspawns);
 	CVAR_CACHE(sv_debug_weapon_tags);
+	CVAR_CACHE(g_weapon_ammo_shells_low);
+	CVAR_CACHE(g_weapon_ammo_rockets_low);
+	CVAR_CACHE(g_weapon_ammo_bullets_low);
+	CVAR_CACHE(g_weapon_ammo_cells_low);
 	sv_qcanimation_melee_morph1angles = stov(cvar_string("sv_qcanimation_melee_morph1angles"));
 	sv_qcanimation_melee_morph2angles = stov(cvar_string("sv_qcanimation_melee_morph2angles"));
 	sv_qcanimation_melee_morph1origin = stov(cvar_string("sv_qcanimation_melee_morph1origin"));

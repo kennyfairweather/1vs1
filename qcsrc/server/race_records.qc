@@ -435,6 +435,21 @@ string(string s) race_records_html_escape {
 	return s;
 }
 
+string (float t) race_records_time_to_string {
+	return strcat(ftos(t), "t8");
+}
+
+float (string s) race_records_string_to_time {
+	float t;
+	if (s == "") return 0;
+	if (str_sub(s, -2, 2) == "t8") // 8 ms tics
+		t = stof(s);
+	else {
+		t = ceil((stof(s) * 10) / 8);
+	}
+	return t;
+}
+
 void(float f, string s, string path) race_records_to_html_segment {
 	float f2 = fopen(path, FILE_READ);
 	if (f2 < 0) {
@@ -542,8 +557,8 @@ void(void) race_records_to_html {
 			if (breaked) {
 				fputs(f, "<td>\n<td>\n");
 			} else {
-				t = stof(db_get(db_server, strcat(s, p, "time")));
-				fputs(f, strcat("<td>", time_mmssss(t), "\n"));
+				t = race_records_string_to_time(db_get(db_server, strcat(s, p, "time")));
+				fputs(f, strcat("<td>", TIME_ENCODED_TOSTRING(t), "\n"));
 				fputs(f, strcat("<td>", race_records_html_escape(n), "\n"));
 			}
 		}
@@ -567,7 +582,7 @@ void(void) race_records_load {
 	} else
 		n = db_get(db_server, strcat(s, "netname"));
 
-	t = stof(db_get(db_server, strcat(s, "time")));
+	t = race_records_string_to_time(db_get(db_server, strcat(s, "time")));
 	sp = stof(db_get(db_server, strcat(s, "speed")));
 	d = stof(db_get(db_server, strcat(s, "date")));
 	if (t && (n != "" || id != "")) {
@@ -591,7 +606,7 @@ void(void) race_records_load {
 		} else
 			n = db_get(db_server, strcat(s, ftos(i), "/netname"));
 
-		t = stof(db_get(db_server, strcat(s, ftos(i), "/time")));
+		t = race_records_string_to_time(db_get(db_server, strcat(s, ftos(i), "/time")));
 		sp = stof(db_get(db_server, strcat(s, ftos(i), "/speed")));
 		d = stof(db_get(db_server, strcat(s, ftos(i), "/date")));
 		if (t && (n != "" || id != "")) {
@@ -615,7 +630,7 @@ void(void) race_records_save {
 	id = race_records_id[0];
 	sp = race_records_speed[0];
 	d = race_records_date[0];
-	db_put(db_server, strcat(mapname, race_records_path, "time"),  ((t > 0) ? ftos(t) : ""));
+	db_put(db_server, strcat(mapname, race_records_path, "time"),  ((t > 0) ? race_records_time_to_string(t) : ""));
 	if (id != "") {
 		db_put(db_server, strcat(mapname, race_records_path, "id"), id);
 		db_put(db_server, strcat(mapname, race_records_path, "netname"), "");
@@ -632,7 +647,7 @@ void(void) race_records_save {
 		sp = race_records_speed[i];
 		id = race_records_id[i];
 		d = race_records_date[i];
-		db_put(db_server, strcat(mapname, race_records_path, ftos(i), "/time"), ((t > 0) ? ftos(t) : ""));
+		db_put(db_server, strcat(mapname, race_records_path, ftos(i), "/time"), ((t > 0) ? race_records_time_to_string(t) : ""));
 		if (id != "") {
 			db_put(db_server, strcat(mapname, race_records_path, ftos(i), "/id"), id);
 			db_put(db_server, strcat(mapname, race_records_path, ftos(i), "/netname"), "");
@@ -929,6 +944,7 @@ float(string cmd, float argc) race_records_cmd {
 		print("  show_id <position1>\n");
 		print("  list_ids\n");
 		print("  merge_ids <sourceid> <desinationid>\n");
+		print("  merge_map_records <mapname>\n");
 		print("  validate [fixflag]\n");
 	} else if (cmd == "validate") {
 		if (argc > 2) {
@@ -1074,6 +1090,44 @@ float(string cmd, float argc) race_records_cmd {
 		}
 		race_records_merge_ids(id1, id2);
 		return TRUE;
+	} else if (cmd == "merge_map_records") {
+		if (argc != 2) {
+			print("usage: sv_cmd merge_map_records <mapname>\n");
+			return TRUE;
+		}
+		float i;
+		string m = argv(1);
+		string id = db_get(db_server, strcat(m, race_records_path, "id"));
+		string n = db_get(db_server, strcat(m, race_records_path, "netname"));
+		float t = stof(db_get(db_server, strcat(m, race_records_path, "time")));
+		float sp = stof(db_get(db_server, strcat(m, race_records_path, "speed")));
+		float d = stof(db_get(db_server, strcat(m, race_records_path, "date")));
+		if (t == 0 || (id == "" && n == "")) {
+			print(m, " have no records, nothing to merge\n");
+			return TRUE;
+		}
+		if (id != "") n = db_get(db_server, strcat("raceid2n/", id));
+		if (race_records_put(n, id, t, sp, d) && id != "")
+			race_records_id_ref_counter_increase(id, n);
+
+		print("Record merged: ", TIME_ENCODED_TOSTRING(t), " by ", (id == "" ? n : id), "\n");
+		string p;
+		for (i = 1; i < 10; i++) {
+			p = strcat(m, race_records_path, ftos(i), "/");
+			id = db_get(db_server, strcat(p, "id"));
+			n = db_get(db_server, strcat(p, "netname"));
+			t = stof(db_get(db_server, strcat(p, "time")));
+			sp = stof(db_get(db_server, strcat(p, "speed")));
+			d = stof(db_get(db_server, strcat(p, "date")));
+			if (t == 0 || (id == "" && n == "")) break;
+			if (id != "") n = db_get(db_server, strcat("raceid2n/", id));
+			if (race_records_put(n, id, t, sp, d) && id != "")
+				race_records_id_ref_counter_increase(id, n);
+
+			print("Record merged: ", TIME_ENCODED_TOSTRING(t), " by ", (id == "" ? n : id), "\n");
+		}
+		race_records_sender.SendFlags = 1;
+		return TRUE;
 	}
 	return FALSE;
 }
@@ -1199,8 +1253,8 @@ void(void) race_records_build_stats {
 	}
 	race_stats_count = 0;
 	if (race_stats_ready)
-		buf_del(race_stats_chunks);
-	race_stats_chunks = buf_create();
+		str_array_delete(race_stats_chunks);
+	race_stats_chunks = str_array_create();
 	race_stats_ready = TRUE;
 
 	race_records_save();
@@ -1248,13 +1302,13 @@ void(void) race_records_build_stats {
 		part2 = strcat(ftos(race_stats_c2[i]), "\t", ftos(race_stats_c3[i]), "\t", ftos(race_stats_total[i]), "\t", race_stats_name[i]);
 		line = strcat(part1, part2, "\n");
 		if (strlen(chunk) + strlen(line) > 900) {
-			bufstr_add(race_stats_chunks, chunk, TRUE);
+			str_array_add(race_stats_chunks, chunk, TRUE);
 			chunk = "";
 		}
 		chunk = strcat(chunk, line);
 	}
 	if (chunk != "")
-		bufstr_add(race_stats_chunks, chunk, TRUE);
+		str_array_add(race_stats_chunks, chunk, TRUE);
 
 	race_stats_dirty = FALSE;
 }
@@ -1268,8 +1322,8 @@ void(entity cl, float chunk_idx) race_records_send_stats_chunk {
 	net_write_byte(MSG_ONE, NET_TE_CSQC_RECORDSTATS);
 	net_write_byte(MSG_ONE, 0);
 	net_write_byte(MSG_ONE, chunk_idx);
-	if (chunk_idx >= 0 && chunk_idx < buf_getsize(race_stats_chunks))
-		net_write_string(MSG_ONE, bufstr_get(race_stats_chunks, chunk_idx));
+	if (chunk_idx >= 0 && chunk_idx < str_array_size(race_stats_chunks))
+		net_write_string(MSG_ONE, str_array_get(race_stats_chunks, chunk_idx));
 	else
 		net_write_string(MSG_ONE, "");
 }
@@ -1280,7 +1334,7 @@ float race_maptypes_list;
 void(void) race_maptypes_load {
 	if (race_maptypes_loaded) return;
 	race_maptypes_loaded = TRUE;
-	race_maptypes_list = buf_create();
+	race_maptypes_list = str_array_create();
 	float fh = fopen("cts_maptypes.txt", FILE_READ);
 	if (fh < 0) return;
 	string l;
@@ -1289,7 +1343,7 @@ void(void) race_maptypes_load {
 		if (sp <= 0) continue;
 		string mn = str_sub(l, 0, sp);
 		string fl = str_sub(l, sp + 1, -1);
-		bufstr_add(race_maptypes_list, mn, FALSE);
+		str_array_add(race_maptypes_list, mn, FALSE);
 		db_put(db_temp, strcat("cts_mt/", strtolower(mn)), fl);
 	}
 	fclose(fh);
@@ -1367,9 +1421,9 @@ void(string k, string v) race_filter_scan_cb {
 	if (pk != race_filter_target_key)
 		return;
 
-	string line = strcat(m, "\t", ftos(j + 1), "\t", time_mmssss(t), "\t", n, "\n");
+	string line = strcat(m, "\t", ftos(j + 1), "\t", race_records_time_to_string(t), "\t", n, "\n");
 	if (strlen(race_filter_chunk_acc) + strlen(line) > 900) {
-		bufstr_add(race_filter_out_buf, race_filter_chunk_acc, FALSE);
+		str_array_add(race_filter_out_buf, race_filter_chunk_acc, FALSE);
 		str_unzone_ifneeded(race_filter_chunk_acc);
 		race_filter_chunk_acc = "";
 	}
@@ -1387,24 +1441,24 @@ void(entity cl, float player_idx, float pos_filter, float type_filter, float chu
 		str_unzone_ifneeded(cl.recordfilter_sig);
 		cl.recordfilter_sig = str_zone_ifneeded(sig);
 		if (cl.recordfilter_ready)
-			buf_del(cl.recordfilter_chunks);
-		cl.recordfilter_chunks = buf_create();
+			str_array_delete(cl.recordfilter_chunks);
+		cl.recordfilter_chunks = str_array_create();
 		cl.recordfilter_ready = TRUE;
 
 		race_records_save();
 		race_stats_scan_rpath = (race_records_path != "") ? race_records_path : RACE_CTS_RECORD;
 		if (player_idx < 0) {
 			race_maptypes_load();
-			float i, cnt = buf_getsize(race_maptypes_list);
+			float i, cnt = str_array_size(race_maptypes_list);
 			string chunk = "", m, id, n, tstr, pstr, line;
 			float t;
 			for (i = 0; i < cnt; i++) {
-				m = bufstr_get(race_maptypes_list, i);
+				m = str_array_get(race_maptypes_list, i);
 				if (!race_map_matches_filter(m, race_stats_scan_rpath, type_filter))
 					continue;
 				t = stof(db_get(db_server, strcat(m, race_stats_scan_rpath, "time")));
 				if (t > 0) {
-					tstr = time_mmssss(t);
+					tstr = race_records_time_to_string(t);
 					pstr = "1";
 					id = db_get(db_server, strcat(m, race_stats_scan_rpath, "id"));
 					if (id != "") {
@@ -1421,13 +1475,13 @@ void(entity cl, float player_idx, float pos_filter, float type_filter, float chu
 				}
 				line = strcat(m, "\t", pstr, "\t", tstr, "\t", n, "\n");
 				if (strlen(chunk) + strlen(line) > 900) {
-					bufstr_add(cl.recordfilter_chunks, chunk, FALSE);
+					str_array_add(cl.recordfilter_chunks, chunk, FALSE);
 					chunk = "";
 				}
 				chunk = strcat(chunk, line);
 			}
 			if (chunk != "")
-				bufstr_add(cl.recordfilter_chunks, chunk, FALSE);
+				str_array_add(cl.recordfilter_chunks, chunk, FALSE);
 		} else if (player_idx < race_stats_count) {
 			race_filter_target_key = race_stats_key[player_idx];
 			race_filter_pos = pos_filter;
@@ -1437,7 +1491,7 @@ void(entity cl, float player_idx, float pos_filter, float type_filter, float chu
 			race_filter_chunk_acc = "";
 			db_for_each_key_like(db_server, race_stats_scan_rpath, "", race_filter_scan_cb);
 			if (race_filter_chunk_acc != "") {
-				bufstr_add(cl.recordfilter_chunks, race_filter_chunk_acc, FALSE);
+				str_array_add(cl.recordfilter_chunks, race_filter_chunk_acc, FALSE);
 				str_unzone_ifneeded(race_filter_chunk_acc);
 				race_filter_chunk_acc = "";
 			}
@@ -1449,8 +1503,8 @@ void(entity cl, float player_idx, float pos_filter, float type_filter, float chu
 	net_write_byte(MSG_ONE, NET_TE_CSQC_RECORDSTATS);
 	net_write_byte(MSG_ONE, 1);
 	net_write_byte(MSG_ONE, chunk_idx);
-	if (chunk_idx >= 0 && chunk_idx < buf_getsize(cl.recordfilter_chunks))
-		net_write_string(MSG_ONE, bufstr_get(cl.recordfilter_chunks, chunk_idx));
+	if (chunk_idx >= 0 && chunk_idx < str_array_size(cl.recordfilter_chunks))
+		net_write_string(MSG_ONE, str_array_get(cl.recordfilter_chunks, chunk_idx));
 	else
 		net_write_string(MSG_ONE, "");
 }

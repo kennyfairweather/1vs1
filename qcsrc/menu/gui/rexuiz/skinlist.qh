@@ -1,0 +1,27 @@
+entity(void) gui_rexuiz_skinlist_spawn;
+.void(entity) configureNexuizSkinList;
+.float rowsPerItem;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity, float, vector, float) drawListBoxItem;
+.void(entity) getSkins;
+.void(entity) setSkin;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+.string(entity, float, float) skinParameter;
+.void(entity, float, vector, float) clickListBoxItem;
+.float(entity, float, float, float) keyDown;
+.void(entity) destroy;
+.float skinlist;
+.vector realFontSize;
+.float columnPreviewOrigin;
+.float columnPreviewSize;
+.float columnNameOrigin;
+.float columnNameSize;
+.float realUpperMargin1;
+.float realUpperMargin2;
+.vector origin;
+.vector itemAbsSize;
+.string name;
+
+entity(void) gui_rexuiz_skinlist_make;
+

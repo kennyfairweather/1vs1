@@ -1,0 +1,7 @@
+entity(void) gui_rexuiz_reportplayerlist_spawn;
+.void(entity, float, vector, float) drawListBoxItem;
+.float realUpperMargin;
+.float columnNameOrigin;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+
+entity(void) gui_rexuiz_reportplayerlist_make;

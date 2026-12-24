@@ -184,7 +184,7 @@ float(float secondary) weapon_zapper_beam_expired {
 	if (!player_can_fire(o, TRUE))
 		return TRUE;
 
-	if not(o.items & IT_UNLIMITED_WEAPON_AMMO) {
+	if not(o.items & ITEM_UNLIMITED_WEAPON_AMMO) {
 		if (secondary) {
 			if (o.ammo_cells < 1)
 				return TRUE;
@@ -227,7 +227,8 @@ void(void) weapon_zapper_beam_think {
 	vector org = weapon_zapper_visual_shotorg(self.enemy);
 	makevectors(self.owner.v_angle);
 	antilag_begin(o);
-	weapon_setup_shot(self.enemy, 0, "", 0);
+	weapon_setup_shot(self.enemy, 0, (self.cnt ? "weapons/zapper_fire.wav" : ""), 0);
+	self.cnt = 0;
 	float fract;
 	entity targ;
 	vector end = weapon_shotorg + weapon_shotdir * g_balance_zapper_primary_range;
@@ -256,7 +257,7 @@ void(void) weapon_zapper_beam_think {
 			weapon_score_hits(o, targ, WEAPON_ZAPPER, 1, _damage);
 			damage(targ, self, o, _damage, WEAPON_ZAPPER, end, force * forcedir);
 		}
-		if not(self.enemy.items & IT_UNLIMITED_AMMO)
+		if not(self.enemy.items & ITEM_UNLIMITED_AMMO)
 			self.enemy.ammo_cells = self.enemy.ammo_cells - g_balance_zapper_primary_ammo;
 
 		self.lastdamage = self.lastdamage + wantedTicrate;
@@ -280,12 +281,12 @@ void(void) weapon_zapper_beam_think {
 }
 
 void(void) weapon_zapper_attack1 {
-	if not(self.items & IT_UNLIMITED_WEAPON_AMMO)
+	if not(self.items & ITEM_UNLIMITED_WEAPON_AMMO)
 	if (!weapon_zapper_attack1_check_ammo(self))
 		return;
 
-	sound(self, CHAN_WEAPON, "weapons/zapper_fire.wav", VOL_BASE, ATTN_NORM);
 	entity e = spawn();
+	e.cnt = 1;
 	e.classname = "zapper_beam";
 	e.think = weapon_zapper_beam_think;
 	e.nextthink = time;
@@ -382,14 +383,13 @@ void(void) weapon_zapper_attack2 {
 	entity ao = akimbo_owner(self);
 	entity pts = rm_buffs_meodp_hitscan_begin(self);
 	antilag_begin(ao);
-	sound(ao, CHAN_WEAPON, ((random() > 0.5) ? "misc/arc1.wav": "misc/arc2.wav"), VOL_BASE, ATTN_NORM);
-	weapon_setup_shot(self, g_balance_zapper_secondary_recoil, "", 1);
+	weapon_setup_shot(self, g_balance_zapper_secondary_recoil, ((random() > 0.5) ? "misc/arc1.wav": "misc/arc2.wav"), 1);
 	vector end = weapon_shotorg + weapon_shotdir * range;
 	entity o = akimbo_owner(self);
 	weapon_zapper_attack2_beam(o, weapon_shotorg, weapon_shotorg_visual, end, 0, range, g_balance_zapper_secondary_bounces, _damage, force);
 	antilag_end();
 	rm_buffs_meodp_hitscan_end(pts);
-	if not(self.items & IT_UNLIMITED_WEAPON_AMMO)
+	if not(self.items & ITEM_UNLIMITED_WEAPON_AMMO)
 		self.ammo_cells = self.ammo_cells - g_balance_zapper_secondary_ammo;
 }
 
@@ -425,7 +425,7 @@ void(void) weapon_zapper_shield_think {
 		return;
 	} else {
 		self.alpha = approach(self.alpha, 1, frametime * 10);
-		if not(self.owner.items & IT_UNLIMITED_AMMO)
+		if not(self.owner.items & ITEM_UNLIMITED_AMMO)
 			self.owner.ammo_cells = max(0, self.owner.ammo_cells - frametime * g_balance_zapper_secondary_shield_ammo);
 
 		if (self.owner.zapper_heat >= 0) {

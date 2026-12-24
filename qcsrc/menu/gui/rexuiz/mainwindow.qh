@@ -1,0 +1,15 @@
+entity(void) gui_rexuiz_mainwindow_spawn;
+.void(entity) configureMainWindow;
+.entity mutatorsDialog;
+.entity oldMutatorsDialog;
+.entity weaponsDialog;
+.entity mapInfoDialog;
+.entity userbindEditDialog;
+.entity winnerDialog;
+.entity hudDialog;
+.entity serverInfoDialog;
+.entity friendContextDialog;
+.entity languageDialog;
+.entity saveLoadDialog;
+.entity mainNexposee;
+.float fadedAlpha;

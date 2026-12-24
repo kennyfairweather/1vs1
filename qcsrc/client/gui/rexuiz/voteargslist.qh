@@ -1,0 +1,12 @@
+entity(void) gui_rexuiz_voteargslist_spawn;
+.void(entity, float, vector, float) drawListBoxItem;
+.void(entity, float) setSelected;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity, string) setVoteType;
+.float voteType;
+.entity textBox;
+.float realUpperMargin;
+.float columnNameOrigin;
+.entity voteList;
+
+entity(void) gui_rexuiz_voteargslist_make;

@@ -1,0 +1,15 @@
+entity(void) gui_rexuiz_colorbutton_spawn;
+.void(entity, float, float, float) configureNexuizColorButton;
+.void(entity, float) setChecked;
+.void(entity) draw;
+.float fontSize;
+.string image;
+.string image2;
+.float useDownAsChecked;
+.float cvarPart;
+.string cvarName;
+.float cvarValueFloat;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+
+entity(float theGroup, float theColor, float theValue) gui_rexuiz_colorbutton_make;

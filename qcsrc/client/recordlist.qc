@@ -36,8 +36,8 @@ void(float n1, float n2) recordlist_request_chunk {
 
 float(void) recordlist_size {
 	if not(recordlist_init_done) return 1;
-	if (recordlist_chunk_expected < 0) return buf_getsize(recordlist);
-	return buf_getsize(recordlist) + 1; // for [Loading...]
+	if (recordlist_chunk_expected < 0) return str_array_size(recordlist);
+	return str_array_size(recordlist) + 1; // for [Loading...]
 }
 
 string(float i) recordlist_get {
@@ -48,8 +48,8 @@ string(float i) recordlist_get {
 	if (recordlist_chunk_expected >= 0) {
 		recordlist_request_chunk(recordlist_offset, recordlist_chunk_expected);
 	}
-	if (i < buf_getsize(recordlist))
-		return bufstr_get(recordlist, i);
+	if (i < str_array_size(recordlist))
+		return str_array_get(recordlist, i);
 
 	if (recordlist_chunk_expected >= 0)
 		return "[Loading...]";
@@ -63,7 +63,7 @@ void() recordlist_read {
 	string s = net_read_string();
 	if not(recordlist_init_done) {
 		recordlist_init_done = TRUE;
-		recordlist = buf_create();
+		recordlist = str_array_create();
 	}
 	if (n1 != recordlist_offset)
 		return;
@@ -92,13 +92,13 @@ void() recordlist_read {
 				recordlist_chunk_end = str_zone_ifneeded(str_sub(s, p1, -1));
 				break;
 			}
-			bufstr_add(recordlist, str_sub(s, p1, p2 - p1), TRUE);
+			str_array_add(recordlist, str_sub(s, p1, p2 - p1), TRUE);
 		}
 	}
 }
 
 void(void) recordstats_rebuild_med_order {
-	float n = recordstats_init_done ? min(buf_getsize(recordstats_buf), RECORDSTATS_MAX_CLIENTS) : 0;
+	float n = recordstats_init_done ? min(str_array_size(recordstats_buf), RECORDSTATS_MAX_CLIENTS) : 0;
 	recordstats_med_order_count = n;
 	float i, j, tmp, ri, rj;
 	for (i = 0; i < n; i++)
@@ -106,9 +106,9 @@ void(void) recordstats_rebuild_med_order {
 
 	for (i = 0; i < n; i++) {
 		for (j = i + 1; j < n; j++) {
-			tokenizebyseparator(bufstr_get(recordstats_buf, recordstats_med_order[i]), "\t");
+			tokenizebyseparator(str_array_get(recordstats_buf, recordstats_med_order[i]), "\t");
 			ri = stof(argv(2));
-			tokenizebyseparator(bufstr_get(recordstats_buf, recordstats_med_order[j]), "\t");
+			tokenizebyseparator(str_array_get(recordstats_buf, recordstats_med_order[j]), "\t");
 			rj = stof(argv(2));
 			if (rj < ri) {
 				tmp = recordstats_med_order[i];
@@ -139,8 +139,8 @@ void(float player_idx, float pos_filter, float type_filter, float chunk_idx) rec
 
 void() recordstats_refresh {
 	if (recordstats_init_done)
-		buf_del(recordstats_buf);
-	recordstats_buf = buf_create();
+		str_array_delete(recordstats_buf);
+	recordstats_buf = str_array_create();
 	recordstats_init_done = TRUE;
 	recordstats_chunk_expected = 0;
 	recordstats_last_request = 0;
@@ -163,13 +163,13 @@ float() recordstats_player_count {
 	if (recordstats_chunk_expected >= 0)
 		recordstats_request_chunk(recordstats_chunk_expected);
 
-	return buf_getsize(recordstats_buf);
+	return str_array_size(recordstats_buf);
 }
 
 string(float idx) recordstats_player_line {
-	if (!recordstats_init_done || idx < 0 || idx >= buf_getsize(recordstats_buf))
+	if (!recordstats_init_done || idx < 0 || idx >= str_array_size(recordstats_buf))
 		return "";
-	return bufstr_get(recordstats_buf, idx);
+	return str_array_get(recordstats_buf, idx);
 }
 
 float(float row, float mode) recordstats_rank_player_index {
@@ -189,8 +189,8 @@ void(float player_idx, float pos_filter, float type_filter) recordfilter_set {
 	recordfilter_req_pos = pos_filter;
 	recordfilter_req_type = type_filter;
 	if (recordfilter_buf_ready)
-		buf_del(recordfilter_buf);
-	recordfilter_buf = buf_create();
+		str_array_delete(recordfilter_buf);
+	recordfilter_buf = str_array_create();
 	recordfilter_buf_ready = TRUE;
 	str_unzone_ifneeded(recordfilter_chunk_end);
 	recordfilter_chunk_end = "";
@@ -213,9 +213,9 @@ float() recordfilter_size {
 
 	if (recordfilter_chunk_expected >= 0) {
 		recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_req_type, recordfilter_chunk_expected);
-		return (recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0) + 1;
+		return (recordfilter_buf_ready ? str_array_size(recordfilter_buf) : 0) + 1;
 	}
-	return max(1, recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0);
+	return max(1, recordfilter_buf_ready ? str_array_size(recordfilter_buf) : 0);
 }
 
 string(float i) recordfilter_get {
@@ -225,9 +225,9 @@ string(float i) recordfilter_get {
 	if (recordfilter_chunk_expected >= 0)
 		recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_req_type, recordfilter_chunk_expected);
 
-	float n = recordfilter_buf_ready ? buf_getsize(recordfilter_buf) : 0;
+	float n = recordfilter_buf_ready ? str_array_size(recordfilter_buf) : 0;
 	if (i < n)
-		return bufstr_get(recordfilter_buf, i);
+		return str_array_get(recordfilter_buf, i);
 
 	if (recordfilter_chunk_expected >= 0)
 		return "[Loading...]";
@@ -244,7 +244,7 @@ void() recordstats_read {
 	if (mode == 0) {
 		if not(recordstats_init_done) {
 			recordstats_init_done = TRUE;
-			recordstats_buf = buf_create();
+			recordstats_buf = str_array_create();
 		}
 		if (chunk_idx != recordstats_chunk_expected)
 			return;
@@ -266,14 +266,14 @@ void() recordstats_read {
 					recordstats_chunk_end = str_zone_ifneeded(str_sub(s, p1, -1));
 					break;
 				}
-				bufstr_add(recordstats_buf, str_sub(s, p1, p2 - p1), FALSE);
+				str_array_add(recordstats_buf, str_sub(s, p1, p2 - p1), FALSE);
 			}
 			recordstats_last_request = 0;
 			recordstats_request_chunk(recordstats_chunk_expected);
 		}
 	} else if (mode == 1) {
 		if (!recordfilter_buf_ready) {
-			recordfilter_buf = buf_create();
+			recordfilter_buf = str_array_create();
 			recordfilter_buf_ready = TRUE;
 		}
 		if (chunk_idx != recordfilter_chunk_expected)
@@ -295,7 +295,7 @@ void() recordstats_read {
 					recordfilter_chunk_end = str_zone_ifneeded(str_sub(s, p1, -1));
 					break;
 				}
-				bufstr_add(recordfilter_buf, str_sub(s, p1, p2 - p1), FALSE);
+				str_array_add(recordfilter_buf, str_sub(s, p1, p2 - p1), FALSE);
 			}
 			recordfilter_last_request = 0;
 			recordfilter_request_chunk(recordfilter_req_player, recordfilter_req_pos, recordfilter_req_type, recordfilter_chunk_expected);

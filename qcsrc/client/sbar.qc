@@ -16,7 +16,7 @@ float ts_primary, ts_secondary;
 
 vector sbar_color;
 float SBAR_SCOREBOARD_OFFSET = 50;
-#define SBAR_TIME_DECIMALS 2
+#define SBAR_TIME_DECIMALS 3
 
 #define SBAR_SCORE_IS_INCREASING(x) ( (x)&SCORE_FLAG_LOWER_IS_BETTER )
 #define SBAR_SCORE_IS_DECREASING(x) ( !((x)&SCORE_FLAG_LOWER_IS_BETTER) )
@@ -227,13 +227,13 @@ void(vector weapons_pos, float weapons_scale) sbar_weapons_draw {
 			a = 0;
 			pos_x += w_space;
 			if (e.items) {
-				if (e.items & IT_SHELLS)
+				if (e.items & ITEM_SHELLS)
 					a = getstati(VM_STAT_SHELLS);
-				else if (e.items & IT_NAILS)
+				else if (e.items & ITEM_NAILS)
 					a = getstati(VM_STAT_NAILS);
-				else if (e.items & IT_ROCKETS)
+				else if (e.items & ITEM_ROCKETS)
 					a = getstati(VM_STAT_ROCKETS);
-				else if (e.items & IT_CELLS)
+				else if (e.items & ITEM_CELLS)
 					a = getstati(VM_STAT_CELLS);
 
 				if (a)
@@ -1194,9 +1194,9 @@ float(float on) sbar_scoreboard_fade_check {
 		return on;
 	}
 	if (on)
-		sbar_scoreboard_fade = min(1, max(0.5, sbar_scoreboard_fade + frametime * CVAR(sbar_scoreboard_fade_speed)));
+		sbar_scoreboard_fade = min(1, max(0.5, sbar_scoreboard_fade + view_drawframetime * CVAR(sbar_scoreboard_fade_speed)));
 	else {
-		sbar_scoreboard_fade = sbar_scoreboard_fade - frametime * CVAR(sbar_scoreboard_fade_speed);
+		sbar_scoreboard_fade = sbar_scoreboard_fade - view_drawframetime * CVAR(sbar_scoreboard_fade_speed);
 		if (sbar_scoreboard_fade < 0.5) sbar_scoreboard_fade = 0;
 	}
 	return sbar_scoreboard_fade;
@@ -1490,7 +1490,7 @@ void(vector score_pos, vector score_size, float score_scale) sbar_score_draw_rac
 		float distsec = 0, distmsec, minusplus;
 		racemin = floor(score/(60 * TIME_FACTOR));
 		racesec = floor((score - racemin*(60 * TIME_FACTOR))/TIME_FACTOR);
-		racemsec = score - racemin*60*TIME_FACTOR - racesec*TIME_FACTOR;
+		racemsec = math_mod(score, TIME_FACTOR) * (1000 / TIME_FACTOR);
 		//vector pos = sbar_position(score_pos, '160 34 0' * score_scale, TRUE);
 		vector pos = score_pos;
 		vector font_size;
@@ -1513,7 +1513,7 @@ void(vector score_pos, vector score_size, float score_scale) sbar_score_draw_rac
 				minusplus = 2; // minusplus 1: always prefix with plus sign
 			}
 			font_size = '14 14 0' * score_scale;
-			sbar_draw_num(pos + '132 0 0' * score_scale, distmsec, -SBAR_TIME_DECIMALS, 0, font_size_x, distribution_color, 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+			sbar_draw_num(pos + '132 2 0' * score_scale, distmsec, -SBAR_TIME_DECIMALS, 0, font_size_x * 0.75, distribution_color, 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 			drawpic(pos + '121.5 0 0' * score_scale, "gfx/hud/num_dot", font_size, distribution_color, sbar_alpha_fg, VM_DRAWFLAG_ADDITIVE);
 			sbar_draw_num(pos + '71 0 0' * score_scale, distsec, 4, minusplus, font_size_x, distribution_color, 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 		} else {
@@ -1522,15 +1522,13 @@ void(vector score_pos, vector score_size, float score_scale) sbar_score_draw_rac
 			score_scale *= 1.15;
 		}
 		font_size = '20 20 0' * score_scale;
-		sbar_draw_num(pos + '120 14 0' * score_scale, racemsec, -SBAR_TIME_DECIMALS, 0, font_size_x, '1 1 1', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+		sbar_draw_num(pos + '120 17 0' * score_scale, racemsec, -SBAR_TIME_DECIMALS, 0, font_size_x * 0.75, '1 1 1', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 		drawpic(pos + '105 14 0' * score_scale, "gfx/hud/num_dot", font_size, '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_ADDITIVE);
 		sbar_draw_num(pos + '70 14 0' * score_scale, racesec, -2, 0, font_size_x, '1 1 1', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 		drawpic(pos + '55 14 0' * score_scale, "gfx/hud/num_colon", font_size, '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_ADDITIVE);
 		sbar_draw_num(pos + '20 14 0' * score_scale, racemin, -2, 0, font_size_x, '1 1 1', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 	} else
 		sbar_score_draw_default(score_pos, score_size, score_scale);
-
-	race_sbar_draw();
 }
 
 float sbar_timelimit;
@@ -1607,14 +1605,14 @@ void sbar_powerup_timer_draw(float dt, string image, vector color) {
 }
 
 void(vector powerups_pos, float powerups_scale) sbar_powerups_draw {
-	if not(sbar_stat_items & (IT_POWERUPS|IT_KEYS))
+	if not(sbar_stat_items & (ITEM_POWERUPS|ITEM_KEYS))
 		return;
 
 	float strength_time, invincibility_time, speed_time, invisibility_time, jetpack_time, akimbo_time;
 	sbar_powerup_pos = sbar_position(powerups_pos, '64 200 0', FALSE) + '40 160 0' * powerups_scale;
 	sbar_powerup_scale = powerups_scale;
 	//draw_borderlines(1, sbar_powerup_pos, fill_size, '0 0 0', sbar_alpha_bg, VM_DRAWFLAG_NORMAL);
-	if (sbar_stat_items & IT_POWERUPS) {
+	if (sbar_stat_items & ITEM_POWERUPS) {
 		strength_time = getstatf(STAT_STRENGTH_FINISHED);
 		invincibility_time = getstatf(STAT_INVINCIBLE_FINISHED);
 		speed_time = getstatf(STAT_SPEED_FINISHED);
@@ -1639,14 +1637,14 @@ void(vector powerups_pos, float powerups_scale) sbar_powerups_draw {
 		if (akimbo_time)
 			sbar_powerup_timer_draw(akimbo_time - time, "gfx/hud/sb_akimbo", '1 1 1');
 	}
-	if (sbar_keys_is_powerups && (sbar_stat_items & IT_KEYS)) {
-		if (sbar_stat_items & IT_KEY1) {
+	if (sbar_keys_is_powerups && (sbar_stat_items & ITEM_KEYS)) {
+		if (sbar_stat_items & ITEM_KEY1) {
 			sbar_powerup_timer_draw(0, "gfx/hud/sb_kh_blue", '1 1 1');
 		}
-		if (sbar_stat_items & IT_KEY2) {
+		if (sbar_stat_items & ITEM_KEY2) {
 			sbar_powerup_timer_draw(0, "gfx/hud/sb_kh_yellow", '1 1 1');
 		}
-		if (sbar_stat_items & IT_KEY3) {
+		if (sbar_stat_items & ITEM_KEY3) {
 			sbar_powerup_timer_draw(0, "gfx/hud/sb_kh_red", '1 1 1');
 		}
 	}
@@ -1716,6 +1714,9 @@ void(void) sbar_speed_draw {
 	drawfont = sbar_font;
 }
 
+vector sbar_acceleration_draw_velocity;
+float sbar_acceleration_draw_acceleration;
+float sbar_acceleration_draw_time;
 void(void) sbar_acceleration_draw {
 	vector pos, top, rgb;
 	if (view_spectatee_status)
@@ -1724,11 +1725,19 @@ void(void) sbar_acceleration_draw {
 	top_x = CVAR(vid_conwidth)/2;
 	top_z = top_y = 0;
 	float acceleration, ab;
-	if (CVAR(cl_showacceleration_z))
-		acceleration = (vlen(physics_velocity_frame_end) - vlen(physics_velocity_frame_begin)) * (1 / physics_frametime);
-	else
-		acceleration = (vlen(physics_velocity_frame_end - '0 0 1' * physics_velocity_frame_end_z) - vlen(physics_velocity_frame_begin - '0 0 1' * physics_velocity_frame_begin_z)) * (1 / physics_frametime);
+	float acceleration_frame = time - sbar_acceleration_draw_time;
+	if (acceleration_frame < 0.015) {
+		acceleration = sbar_acceleration_draw_acceleration;
+	} else {
+		if (CVAR(cl_showacceleration_z))
+			acceleration = (vlen(physics_velocity_frame_end) - vlen(sbar_acceleration_draw_velocity)) * (1 / acceleration_frame);
+		else
+			acceleration = (vlen(physics_velocity_frame_end - '0 0 1' * physics_velocity_frame_end_z) - vlen(sbar_acceleration_draw_velocity - '0 0 1' * sbar_acceleration_draw_velocity_z)) * (1 / acceleration_frame);
 
+		sbar_acceleration_draw_acceleration = acceleration;
+		sbar_acceleration_draw_velocity = physics_velocity_frame_end;
+		sbar_acceleration_draw_time = time;
+	}
 	ab = atan(acceleration * 0.0004 * CVAR(cl_showacceleration_scale)) / MATH_PI * CVAR(cl_showacceleration_width);
 	pos = top + CVAR(cl_showacceleration_offset) * '1 0 0' - CVAR(cl_showacceleration_size) / 2 * '0 1 0' + (CVAR(cl_showacceleration_position) * CVAR(vid_conheight)) * '0 1 0';
 	if (CVAR(cl_showacceleration_color_custom))
@@ -1736,15 +1745,19 @@ void(void) sbar_acceleration_draw {
 	else {
 		rgb = '1 1 1';
 		if (acceleration < 0) {
-			rgb = '1 .5 .5' - '0 .5 .5' * bound(0, -acceleration * 0.2, 1);
+			rgb = '1 .25 .25';
 		} else if (acceleration > 0) {
-			rgb = '.5 1 .5' - '.5 0 .5' * bound(0, +acceleration * 0.2, 1);
+			rgb = '.25 1 .25';
 		}
 	}
-	if (acceleration > 0)
+	if (acceleration > 0) {
 		drawpic(pos, "gfx/hud/accelerometer_gradient", ab * '1 0 0' + CVAR(cl_showacceleration_size) * '0 1 0', rgb, CVAR(cl_showacceleration_alpha) * sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
-	else if (acceleration < 0)
+		drawpic(pos, "gfx/hud/accelerometer_gradient", ab * '1 0 0' + CVAR(cl_showacceleration_size) * '0 1 0', rgb, CVAR(cl_showacceleration_alpha) * sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+	} else if (acceleration < 0) {
 		drawpic(pos + ab * '1 0 0', "gfx/hud/accelerometer_gradient", -ab * '1 0 0' + CVAR(cl_showacceleration_size) * '0 1 0', rgb, CVAR(cl_showacceleration_alpha) * sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+		drawpic(pos + ab * '1 0 0', "gfx/hud/accelerometer_gradient", -ab * '1 0 0' + CVAR(cl_showacceleration_size) * '0 1 0', rgb, CVAR(cl_showacceleration_alpha) * sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+	}
+	sbar_acceleration_draw_acceleration = acceleration;
 }
 
 void(vector position) sbar_accuracy_description_draw {
@@ -1862,7 +1875,7 @@ void(void) sbar_game_init {
 	}
 }
 
-void(vector pos, float a, float active, string image) sbar_ammo_draw {
+void(vector pos, float a, float active, string image, float low) sbar_ammo_draw {
 	float alpha;
 	if (active) {
 		alpha = 1;
@@ -1871,7 +1884,7 @@ void(vector pos, float a, float active, string image) sbar_ammo_draw {
 		alpha = 0.7;
 
 	drawpic(pos + '56 3 0' * CVAR(sbar_ammo_scale), image, '18 18 0' * CVAR(sbar_ammo_scale), '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
-	if (a < 10)
+	if (a <= low)
 		sbar_color = '1 0 0';
 	else
 		sbar_color = '1 1 1';
@@ -1961,6 +1974,27 @@ void(float hgtype, vector hgapos, float hgdetons, float hgammo) sbar_nadget_mess
 	} else if (hgtype == NADGET_GG && hgammo) {
 		draw_string_colorcoded_center(hgapos - sbar_fontsize_y * '0 2 0', strcat("^3Press ^1", strtoupper(input_command_key("hook / nadget key", "+hook")), " ^3to win!"), sbar_fontsize, 0.6, VM_DRAWFLAG_NORMAL);
 	}
+}
+
+float(void) sbar_ammo_low_draw {
+	if (sbar_stat_items & (ITEM_NO_AMMO | ITEM_LOW_AMMO)) {
+		if (sbar_stat_items & ITEM_LOW_AMMO) {
+			if (CVAR(sbar_ammo_warning)) {
+				drawfont = sbar_bigfont;
+				draw_string_center('0 120 0', _("LOW AMMO"), 2 * sbar_fontsize, '1 1 0.2', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+				drawfont = sbar_font;
+			}
+			return 1;
+		} else {
+			if (CVAR(sbar_ammo_warning)) {
+				drawfont = sbar_bigfont;
+				draw_string_center('0 120 0', _("NO AMMO"), 2 * sbar_fontsize, '1 0.2 0.2', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
+				drawfont = sbar_font;
+			}
+			return 1;
+		}
+	}
+	return 0;
 }
 
 void(void) sbar_draw {
@@ -2065,23 +2099,24 @@ void(void) sbar_draw {
 		// ammo
 		float a; // i will be the ammo type (already declared), a will contain how much ammo there is of type i
 		float clip = getstati(STAT_BULLETS_LOADED);
+		float low = sbar_ammo_low_draw();
 		pos = sbar_position(CVAR(sbar_ammo_position), '172 48 0' * CVAR(sbar_ammo_scale), CVAR(sbar_ammo_background));
 		if (clip) {
 			if (clip < 0) clip = 0;
 			string ai = NULL;
 			float at;
-			if (sbar_stat_items & IT_SHELLS) { at = VM_STAT_SHELLS; ai = "gfx/hud/sb_shells"; }
-			else if (sbar_stat_items & IT_NAILS) { at = VM_STAT_NAILS; ai = "gfx/hud/sb_bullets"; }
-			else if (sbar_stat_items & IT_ROCKETS) { at = VM_STAT_ROCKETS; ai = "gfx/hud/sb_rocket"; }
-			else if (sbar_stat_items & IT_CELLS) { at = VM_STAT_CELLS; ai = "gfx/hud/sb_cells"; }
+			if (sbar_stat_items & ITEM_SHELLS) { at = VM_STAT_SHELLS; ai = "gfx/hud/sb_shells"; }
+			else if (sbar_stat_items & ITEM_NAILS) { at = VM_STAT_NAILS; ai = "gfx/hud/sb_bullets"; }
+			else if (sbar_stat_items & ITEM_ROCKETS) { at = VM_STAT_ROCKETS; ai = "gfx/hud/sb_rocket"; }
+			else if (sbar_stat_items & ITEM_CELLS) { at = VM_STAT_CELLS; ai = "gfx/hud/sb_cells"; }
 			else at = 0;
 			if (at) {
 				a = getstati(at);
 				drawpic(pos + '106 13 0' * CVAR(sbar_ammo_scale), ai, '24 24 0' * CVAR(sbar_ammo_scale), '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
-				if (sbar_stat_items & IT_UNLIMITED_WEAPON_AMMO) {
+				if (sbar_stat_items & ITEM_UNLIMITED_WEAPON_AMMO) {
 					sbar_draw_num(pos + '35 15 0' * CVAR(sbar_ammo_scale), clip, 3, 0, 24 * CVAR(sbar_ammo_scale), '1 1 0.5', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 				} else {
-					if (a < 10)
+					if (low)
 						sbar_draw_num(pos + '35 8 0' * CVAR(sbar_ammo_scale), a, 3, 0, 16 * CVAR(sbar_ammo_scale), '0.7 0 0', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 					else
 						sbar_draw_num(pos + '35 8 0' * CVAR(sbar_ammo_scale), a, 3, 0, 16 * CVAR(sbar_ammo_scale), '1 1 1', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
@@ -2089,19 +2124,19 @@ void(void) sbar_draw {
 					sbar_draw_num(pos + '35 28 0' * CVAR(sbar_ammo_scale), clip, 3, 0, 16 * CVAR(sbar_ammo_scale), '1 1 0.5', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 				}
 			}
-		} else if not(sbar_stat_items & IT_UNLIMITED_WEAPON_AMMO) {
+		} else if not(sbar_stat_items & ITEM_UNLIMITED_WEAPON_AMMO) {
 			if (CVAR(sbar_showcurrentammo)) {
 				string ai = NULL;
 				float at;
-				if (sbar_stat_items & IT_SHELLS) { at = VM_STAT_SHELLS; ai = "gfx/hud/sb_shells"; }
-				else if (sbar_stat_items & IT_NAILS) { at = VM_STAT_NAILS; ai = "gfx/hud/sb_bullets"; }
-				else if (sbar_stat_items & IT_ROCKETS) { at = VM_STAT_ROCKETS; ai = "gfx/hud/sb_rocket"; }
-				else if (sbar_stat_items & IT_CELLS) { at = VM_STAT_CELLS; ai = "gfx/hud/sb_cells"; }
+				if (sbar_stat_items & ITEM_SHELLS) { at = VM_STAT_SHELLS; ai = "gfx/hud/sb_shells"; }
+				else if (sbar_stat_items & ITEM_NAILS) { at = VM_STAT_NAILS; ai = "gfx/hud/sb_bullets"; }
+				else if (sbar_stat_items & ITEM_ROCKETS) { at = VM_STAT_ROCKETS; ai = "gfx/hud/sb_rocket"; }
+				else if (sbar_stat_items & ITEM_CELLS) { at = VM_STAT_CELLS; ai = "gfx/hud/sb_cells"; }
 				else at = 0;
 				if (at) {
 					a = getstati(at);
 					drawpic(pos + '106 13 0' * CVAR(sbar_ammo_scale), ai, '24 24 0' * CVAR(sbar_ammo_scale), '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
-					if (a < 10)
+					if (low)
 						sbar_draw_num(pos + '35 15 0' * CVAR(sbar_ammo_scale), a, 3, 0, 24 * CVAR(sbar_ammo_scale), '0.7 0 0', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 					else
 						sbar_draw_num(pos + '35 15 0' * CVAR(sbar_ammo_scale), a, 3, 0, 24 * CVAR(sbar_ammo_scale), '1 1 1', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
@@ -2109,19 +2144,19 @@ void(void) sbar_draw {
 			} else {
 				a = getstati(VM_STAT_SHELLS);
 				if (a > 0) {
-					sbar_ammo_draw(pos, a, sbar_stat_items & IT_SHELLS, "gfx/hud/sb_shells");
+					sbar_ammo_draw(pos, a, sbar_stat_items & ITEM_SHELLS, "gfx/hud/sb_shells", weapon_ammo_shells_low);
 				}
 				a = getstati(VM_STAT_NAILS);
 				if (a > 0) {
-					sbar_ammo_draw(pos + '0 26 0' * CVAR(sbar_ammo_scale), a, sbar_stat_items & IT_NAILS, "gfx/hud/sb_bullets");
+					sbar_ammo_draw(pos + '0 26 0' * CVAR(sbar_ammo_scale), a, sbar_stat_items & ITEM_NAILS, "gfx/hud/sb_bullets", weapon_ammo_bullets_low);
 				}
 				a = getstati(VM_STAT_ROCKETS);
 				if (a > 0) {
-					sbar_ammo_draw(pos + '86 0 0' * CVAR(sbar_ammo_scale), a, sbar_stat_items & IT_ROCKETS, "gfx/hud/sb_rocket");
+					sbar_ammo_draw(pos + '86 0 0' * CVAR(sbar_ammo_scale), a, sbar_stat_items & ITEM_ROCKETS, "gfx/hud/sb_rocket", weapon_ammo_rockets_low);
 				}
 				a = getstati(VM_STAT_CELLS);
 				if (a > 0) {
-					sbar_ammo_draw(pos + '86 26 0' * CVAR(sbar_ammo_scale), a, sbar_stat_items & IT_CELLS, "gfx/hud/sb_cells");
+					sbar_ammo_draw(pos + '86 26 0' * CVAR(sbar_ammo_scale), a, sbar_stat_items & ITEM_CELLS, "gfx/hud/sb_cells", weapon_ammo_cells_low);
 				}
 			}
 		}

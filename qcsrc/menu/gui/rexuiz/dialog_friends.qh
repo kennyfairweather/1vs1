@@ -1,0 +1,33 @@
+entity(void) gui_rexuiz_dialog_friendcontext_spawn;
+entity(void) gui_rexuiz_dialog_friends_spawn;
+entity(float mode) gui_rexuiz_friendslist_make;
+
+.void(entity, string, string, string, entity) loadPlayer;
+.string targetNick;
+.string targetServer;
+.string targetCName;
+.entity ownerDialog;
+.entity nickLabel;
+.entity serverLabel;
+.entity friendBtn;
+.entity foeBtn;
+.entity joinBtn;
+.entity ftellBtn;
+
+.void(entity, float) configureNexuizFriendsList;
+.void(entity) rebuildList;
+.string(entity) getSelectedNick;
+.string(entity) getSelectedCName;
+.string(entity) getSelectedServer;
+.float listMode;
+.float itemBuf;
+.float lastRefreshTime;
+.float hoverItem;
+
+.void(entity) refreshAll;
+.entity friendsList;
+.entity foesList;
+.entity onlineList;
+.entity friendInputBox;
+.entity foeInputBox;
+.entity onlineFilterBox;

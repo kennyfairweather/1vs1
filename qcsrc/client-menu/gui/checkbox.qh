@@ -1,0 +1,11 @@
+void(entity me, entity thOther) gui_checkbox_click;
+entity(void) gui_checkbox_spawn;
+.void(entity, string, float, string) configureCheckBox;
+.void(entity) draw;
+.string(entity) toString;
+.void(entity, float) setChecked;
+.float useDownAsChecked;
+.float checked;
+.void(entity, entity) onClick;
+.float srcMulti;
+.float disabled;

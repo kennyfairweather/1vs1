@@ -48,10 +48,11 @@ void(string theCommand) cmd { //called by engine
 
 		float f = fopen(s, FILE_WRITE);
 		if not(f < 0) {
-			float n = gethostcachevalue(SLIST_HOSTCACHEVIEWCOUNT);
+			float n = gethostcachevalue(VM_SLIST_HOSTCACHEVIEWCOUNT);
 			float i;
+			serverlist_fields_update();
 			for (i = 0; i < n; i++) {
-				fputs(f, strcat(gethostcachestring(SLIST_FIELD_CNAME, i), "//", gethostcachestring(SLIST_FIELD_NAME, i), "\n"));
+				fputs(f, strcat(gethostcachestring(SERVERLIST_FIELD_CNAME, i), "//", gethostcachestring(SERVERLIST_FIELD_NAME, i), "\n"));
 			}
 			fclose(f);
 		}
@@ -62,11 +63,11 @@ void(string theCommand) cmd { //called by engine
 	} else if (s == "skinselect") {
 		menu_goto("skinselector");
 	} else if (s == "video" && argc == 2) {
-		if (argv(1) == "low") lowNexuizVideoSettingsTab(NULL, NULL);
-		else if (argv(1) == "medium") mediumNexuizVideoSettingsTab(NULL, NULL);
-		else if (argv(1) == "normal") normalNexuizVideoSettingsTab(NULL, NULL);
-		else if (argv(1) == "high") highNexuizVideoSettingsTab(NULL, NULL);
-		else if (argv(1) == "ultra") ultraNexuizVideoSettingsTab(NULL, NULL);
+		if (argv(1) == "low") gui_rexuiz_tab_settings_video_preset_low(NULL, NULL);
+		else if (argv(1) == "medium") gui_rexuiz_tab_settings_video_preset_medium(NULL, NULL);
+		else if (argv(1) == "normal") gui_rexuiz_tab_settings_video_preset_normal(NULL, NULL);
+		else if (argv(1) == "high") gui_rexuiz_tab_settings_video_preset_high(NULL, NULL);
+		else if (argv(1) == "ultra") gui_rexuiz_tab_settings_video_preset_ultra(NULL, NULL);
 	} else if (s == "loadfallback" && argc == 2) {
 		if (isserver() || clientstate() == CS_CONNECTED) {
 			//print("Loading successful\n");
@@ -106,7 +107,7 @@ void(string theCommand) cmd { //called by engine
 		localcmd(strcat("\n_restore_game 0;maxplayers 1;skill 3;coop 0;deathmatch 0;g_campaign 1;_gametype single;map ", mn, "\n"));
 	} else if (s == "campaign_won") {
 		menu_display();
-		DialogOpenButton_Click_withCoords(NULL, main.winnerDialog, '0 0 0', eX * gui_conwidth + eY * gui_conheight);
+		gui_modalcontroller_origin_open_click(NULL, main.winnerDialog, '0 0 0', eX * gui_conwidth + eY * gui_conheight);
 	} else
 		print("Invalid theCommand. For a list of supported theCommands, try menu_cmd help.\n");
 }

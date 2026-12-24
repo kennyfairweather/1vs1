@@ -1,0 +1,26 @@
+entity(void) gui_rexuiz_keybinder_spawn;
+.void(entity) configureNexuizKeyBinder;
+.float rowsPerItem;
+.void(entity, float, vector, float) drawListBoxItem;
+.void(entity, float, vector, float) clickListBoxItem;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity, float) setSelected;
+.float(entity, float, float, float) keyDown;
+.void(entity, float, float) keyGrabbed;
+.vector realFontSize;
+.float realUpperMargin;
+.float columnFunctionOrigin;
+.float columnFunctionSize;
+.float columnKeysOrigin;
+.float columnKeysSize;
+.float previouslySelected;
+.float inMouseHandler;
+.entity userbindEditButton;
+.entity keyGrabButton;
+.entity userbindEditDialog;
+.void(entity, string, string, string) editUserbind;
+
+entity(void) gui_rexuiz_keybinder_make;
+void(entity btn, entity me) gui_rexuiz_keybinds_change;
+void(entity btn, entity me) gui_rexuiz_keybinds_clear;
+void(entity btn, entity me) gui_rexuiz_keybinds_edit;

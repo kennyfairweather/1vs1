@@ -337,7 +337,7 @@ void(entity wnd) gui_activate_window {
 	if(par.instanceOfModalController) {
 		if (wnd.tabSelectingButton)
 			// tabs
-			TabButton_Click(wnd.tabSelectingButton, wnd);
+			gui_modalcontroller_tab_click(wnd.tabSelectingButton, wnd);
 		else
 			// root
 			par.initializeDialog(par, wnd);
@@ -345,7 +345,7 @@ void(entity wnd) gui_activate_window {
 		// nexposee (sorry for violating abstraction here)
 		par.selectedChild = wnd;
 		par.animationState = 1;
-		setFocusContainer(par, NULL);
+		gui_container_focus_set(par, NULL);
 	} else if(par.instanceOfContainer) {
 		// other containers
 		if(par.focused)

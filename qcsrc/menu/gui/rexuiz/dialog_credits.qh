@@ -1,0 +1,10 @@
+entity(void) gui_rexuiz_dialog_credits_spawn;
+.void(entity) fill;
+.void(entity) focusEnter;
+.string title;
+.string name;
+.vector color;
+.float intendedWidth;
+.float rows;
+.float columns;
+.entity creditsList;

@@ -30,14 +30,9 @@ float race_leadlimit;
 float race_timelimit;
 float race_defrag;
 
-.entity sprite;
-
 float race_checkpoint_records[RACE_MAX_CHECKPOINTS];
 float race_checkpoint_speeds[RACE_MAX_CHECKPOINTS];
 string race_checkpoint_recordholders[RACE_MAX_CHECKPOINTS];
-float race_checkpoint_lasttimes[RACE_MAX_CHECKPOINTS];
-float race_checkpoint_lastlaps[RACE_MAX_CHECKPOINTS];
-entity race_checkpoint_lastplayers[RACE_MAX_CHECKPOINTS];
 float race_spawns;
 float race_highest_place_spawn; // number of places; a place higher gets spawned at 0
 float race_lowest_place_spawn; // where to spawn in qualifying
@@ -106,43 +101,20 @@ float(float f) race_checkpoint_id {
 	return f;
 }
 
-void(entity e, float spec) race_checkpoint_next_send { // qualifying only
+void(entity e) race_spectator_init_send { // qualifying only
 	float recordtime;
 	string recordholder;
-	float cp;
-	if not(e.race_laptime)
-		return;
-
-	cp = e.race_checkpoint;
-	recordtime = race_checkpoint_records[cp];
-	recordholder = race_checkpoint_recordholders[cp];
-	if(recordholder == e.netname)
-		recordholder = "";
-
-	if not(spec)
-		msg_entity = e;
-	else
-		msg_entity = self;
-
-	RACE_WRITESPECTATABLE_MSG_ONE({
-		net_write_byte(MSG_ONE, SVC_TEMPENTITY);
-		net_write_byte(MSG_ONE, NET_TE_CSQC_RACE);
-		if (spec) {
-			net_write_byte(MSG_ONE, RACE_NET_CHECKPOINT_NEXT_SPEC_QUALIFYING);
-			net_write_coord(MSG_ONE, time - e.race_movetime - e.race_penalty_accumulator);
-		} else
-			net_write_byte(MSG_ONE, RACE_NET_CHECKPOINT_NEXT_QUALIFYING);
-
-		net_write_byte(MSG_ONE, race_checkpoint_id(cp)); // checkpoint the player will be at next
-		net_write_int24(MSG_ONE, TIME_ENCODE(recordtime));
-		net_write_string(MSG_ONE, recordholder);
-	});
+	msg_entity = self;
+	net_write_byte(MSG_ONE, SVC_TEMPENTITY);
+	net_write_byte(MSG_ONE, NET_TE_CSQC_RACE);
+	net_write_byte(MSG_ONE, RACE_NET_SPECTATOR_INIT_QUALIFYING);
+	net_write_coord(MSG_ONE, time - e.race_movetime - e.race_penalty_accumulator);
 }
 
-void(void) race_InitSpectator {
+void(void) race_spectator_init {
 	if (g_race_qualifying) {
 		if (self.enemy.race_laptime)
-			race_checkpoint_next_send(self.enemy, 1);
+			race_spectator_init_send(self.enemy);
 		else
 			race_time_clear(self);
 	}
@@ -151,6 +123,7 @@ void(void) race_InitSpectator {
 void(void) race_respawn_delayed {
 	if (self.enemy.classname == "player")
 	if (self.enemy.health >= 1)
+	if (self.enemy.respawntime == self.respawntime)
 	if (self.enemy.playerid == self.playerid) {
 		entity oldself = self;
 		self = oldself.enemy;
@@ -180,7 +153,7 @@ void(entity e, float cp, float t, float spd, float tvalid) race_time_send {
 				if (!s || t < s)
 					score_player_set(e, SP_RACE_FASTEST, t);
 
-				print_all(PRINT_INFO, "^1{1}^1 finished lap in {2}", e.netname, time_mmssss(t), "");
+				print_all(PRINT_INFO, "^1{1}^1 finished lap in {2}", e.netname, TIME_ENCODED_TOSTRING(t), "");
 			} else {
 				s = score_player_add(e, SP_RACE_TIME, 0);
 				snew = TIME_ENCODE(time - map_starttime);
@@ -204,6 +177,7 @@ void(entity e, float cp, float t, float spd, float tvalid) race_time_send {
 			e2.nextthink = time + 1;
 			e2.enemy = e;
 			e2.playerid = e.playerid;
+			e2.respawntime = time; // player respawntime will be set to time too later
 		}
 	}
 	float recordtime, recordspeed;
@@ -223,13 +197,10 @@ void(entity e, float cp, float t, float spd, float tvalid) race_time_send {
 				race_checkpoint_speeds[cp] = spd;
 				str_unzone_ifneeded(race_checkpoint_recordholders[cp]);
 				race_checkpoint_recordholders[cp] = str_zone_ifneeded(e.netname);
-				PLAYER_FOR_EACH_REAL(p)
-					if (p.race_checkpoint == cp)
-						race_checkpoint_next_send(p, 0);
 			}
 			if (cp == race_timed_checkpoint) { // Finish line
 				if (race_position_used(e)) {
-					sprint(e, "\{1}^3Save/restore position was used, time not counted\n");
+					vm_sprint(e, "\{1}^3Save/restore position was used, time not counted\n");
 				} else {
 					float position = race_records_put(e.netname, e.clid, t, e.scorekeeper.race_maxspeed, -1);
 					if (position) {
@@ -238,7 +209,7 @@ void(entity e, float cp, float t, float spd, float tvalid) race_time_send {
 						if (position == 1) {
 							announce(e, "announcer/male/amazing.wav", "^31st place!");
 							if (sv_cts_autodemos_discard) e.discardabledemo = FALSE;
-							sprint(e, strcat("Record run interval: started at ", ftos(e.respawntime), ", time is ", TIME_ENCODED_TOSTRING(t), ", duration is ", ftos(time - e.respawntime), "\n"));
+							vm_sprint(e, strcat("Record run interval: started at ", ftos(e.respawntime), ", time is ", TIME_ENCODED_TOSTRING(t), ", duration is ", ftos(time - e.respawntime), "\n"));
 						} else if (position == 2)
 							announce(e, "announcer/male/awesome.wav", "^52st place!");
 						else if (position == 2)
@@ -272,57 +243,19 @@ void(entity e, float cp, float t, float spd, float tvalid) race_time_send {
 			net_write_byte(MSG_ONE, NET_TE_CSQC_RACE);
 			net_write_byte(MSG_ONE, RACE_NET_CHECKPOINT_HIT_QUALIFYING);
 			net_write_byte(MSG_ONE, race_checkpoint_id(cp)); // checkpoint the player now is at
-			net_write_int24(MSG_ONE, TIME_ENCODE(t)); // time to that intermediate
-			net_write_int24(MSG_ONE, TIME_ENCODE(recordtime)); // previously best time
+			net_write_int24(MSG_ONE, t); // time to that intermediate
+			net_write_int24(MSG_ONE, recordtime); // previously best time
 			net_write_string(MSG_ONE, recordholder); // record holder
 			net_write_short(MSG_ONE, spd);
 			net_write_short(MSG_ONE, recordspeed);
 		});
 	} else { // RACE! Not Qualifying
-		float lself, lother, othtime;
-		entity oth;
-		oth = race_checkpoint_lastplayers[cp];
-		if (oth) {
-			lself = score_player_add(e, SP_RACE_LAPS, 0);
-			lother = race_checkpoint_lastlaps[cp];
-			othtime = race_checkpoint_lasttimes[cp];
-		} else
-			lself = lother = othtime = 0;
-
 		msg_entity = e;
 		RACE_WRITESPECTATABLE_MSG_ONE_VARNAME(dummy2, {
 			net_write_byte(MSG_ONE, SVC_TEMPENTITY);
 			net_write_byte(MSG_ONE, NET_TE_CSQC_RACE);
 			net_write_byte(MSG_ONE, RACE_NET_CHECKPOINT_HIT_RACE);
 			net_write_byte(MSG_ONE, race_checkpoint_id(cp)); // checkpoint the player now is at
-			if(e == oth) {
-				net_write_int24(MSG_ONE, 0);
-				net_write_byte(MSG_ONE, 0);
-				net_write_string(MSG_ONE, "");
-			} else {
-				net_write_int24(MSG_ONE, TIME_ENCODE(time - race_checkpoint_lasttimes[cp]));
-				net_write_byte(MSG_ONE, lself - lother);
-				net_write_string(MSG_ONE, oth.netname); // record holder
-			}
-		});
-		race_checkpoint_lastplayers[cp] = e;
-		race_checkpoint_lasttimes[cp] = time;
-		race_checkpoint_lastlaps[cp] = lself;
-		msg_entity = oth;
-		RACE_WRITESPECTATABLE_MSG_ONE_VARNAME(dummy3, {
-			net_write_byte(MSG_ONE, SVC_TEMPENTITY);
-			net_write_byte(MSG_ONE, NET_TE_CSQC_RACE);
-			net_write_byte(MSG_ONE, RACE_NET_CHECKPOINT_HIT_RACE_BY_OPPONENT);
-			net_write_byte(MSG_ONE, race_checkpoint_id(cp)); // checkpoint the player now is at
-			if(e == oth) {
-				net_write_int24(MSG_ONE, 0);
-				net_write_byte(MSG_ONE, 0);
-				net_write_string(MSG_ONE, "");
-			} else {
-				net_write_int24(MSG_ONE, TIME_ENCODE(time - othtime));
-				net_write_byte(MSG_ONE, lother - lself);
-				net_write_string(MSG_ONE, e.netname); // record holder
-			}
 		});
 	}
 }
@@ -423,8 +356,6 @@ void(void) race_checkpoint_passed {
 			other.race_penalty_accumulator = 0;
 			other.race_lastpenalty = world;
 		}
-		if(g_race_qualifying)
-			race_checkpoint_next_send(other, 0);
 	} else if(other.race_checkpoint == race_checkpoint_next(self.race_checkpoint)) {
 		// ignored
 	} else {
@@ -518,6 +449,7 @@ void(void) race_trigger_checkpoint_verify {
 
 void(void) spawnfunc_race_trigger_checkpoint {
 	ENTITY_NOT_PER_PLAYER();
+	self.classname = "race_trigger_checkpoint";
 	vector o;
 	if (!g_race && !g_cts) {
 		remove(self);
@@ -602,8 +534,8 @@ void(float killed) race_player_clear {
 }
 
 entity() race_client_put_spawn_point {
-	if(self.killcount == -666 || g_race_qualifying)
-		race_player_prepare();
+	if (g_race_qualifying || (self.race_movetime == 0 && self.race_laptime == 0))
+		race_player_prepare(); // new player or qualifying
 
 	race_abandon_check(self);
 	return spawn_select(FALSE);
@@ -1070,7 +1002,6 @@ void(void) spawnfunc_race_target_start_timer {
 	race_defrag = TRUE;
 	self.cnt = 0;
 	self.spawnflags = 1;
-	self.classname = "race_trigger_checkpoint";
 	self.target = ""; //workaround for some broken defrag maps
 	spawnfunc_race_trigger_checkpoint();
 	self.solid = VM_SOLID_NOT;
@@ -1084,7 +1015,6 @@ void(void) spawnfunc_race_target_stop_timer {
 	race_defrag = TRUE;
 	self.cnt = 1;
 	self.spawnflags = 9;
-	self.classname = "race_trigger_checkpoint";
 	self.target = ""; //workaround for some broken defrag maps
 	race_timed_checkpoint = 1;
 	race_highest_checkpoint = 1;
@@ -1100,7 +1030,6 @@ void(void) spawnfunc_race_target_checkpoint {
 	race_defrag = TRUE;
 	self.cnt = 1;
 	self.spawnflags = 1;
-	self.classname = "race_trigger_checkpoint";
 	self.target = ""; //workaround for some broken defrag maps
 	spawnfunc_race_trigger_checkpoint();
 	self.solid = VM_SOLID_NOT;
@@ -1199,7 +1128,7 @@ void(entity src, entity dst) race_copy {
 
 void(entity pl) race_position_create {
 	if (pl.classname != "player") {
-		sprint(pl, "\{1}^1You need join game first!\n");
+		vm_sprint(pl, "\{1}^1You need join game first!\n");
 		return;
 	}
 	race_position_remove(pl);
@@ -1208,27 +1137,25 @@ void(entity pl) race_position_create {
 	e.classname = "race_position";
 	e.owner = pl;
 	e.cnt = 1;
-	sprint(pl, "\{1}^2Position was saved\n");
+	vm_sprint(pl, "\{1}^2Position was saved\n");
 }
 
 void(entity pl) race_position_restore {
 	if (pl.classname != "player") {
-		sprint(pl, "\{1}^1You need join game first!\n");
+		vm_sprint(pl, "\{1}^1You need join game first!\n");
 		return;
 	}
 	entity e = race_position_find(pl);
 	if (e) {
 		race_copy(e, pl);
-		if (pl.race_laptime)
-			race_checkpoint_next_send(pl, 1);
-		else
+		if not(pl.race_laptime)
 			race_time_clear(pl);
 
 		e.cnt = 1;
-		sprint(pl, "\{1}^2Position was restored\n");
+		vm_sprint(pl, "\{1}^2Position was restored\n");
 		return;
 	}
-	sprint(pl, "\{1}^1No saved position found!\n");
+	vm_sprint(pl, "\{1}^1No saved position found!\n");
 }
 
 var float(string cmd, float argc) race_cmd_client_handle_next;
@@ -1331,7 +1258,7 @@ void(void) race_init {
 		plugin_ClearScoreAllowed = race_ClearScoresAllowed;
 	}
 	race_score_setup();
-	plugin_InitSpectator = race_InitSpectator;
+	plugin_spectator_init = race_spectator_init;
 	plugin_world_reset = race_world_reset;
 	plugin_physics_player_allowed_to_move = race_physics_player_allowed_to_move;
 	race_player_can_fire_NextLink = plugin_chain_player_can_fire;

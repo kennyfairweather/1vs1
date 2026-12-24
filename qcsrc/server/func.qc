@@ -151,7 +151,7 @@ void(void) spawnfunc_func_pointparticles {
 		self.cnt = particleeffectnum(self.mdl);
 
 	net_link_entity(self, FALSE, 0, func_pointparticles_send);
-	IFTARGETED {
+	if (TARGET_IS_TARGETED(self)) {
 		self.use = fucn_pointparticles_use;
 		self.reset = func_pointparticles_reset;
 		self.reset();
@@ -444,12 +444,13 @@ calculate self.velocity and self.nextthink to reach dest from
 self.origin traveling at speed
 ===============
 */
+.entity func_move_chain;
 void(void) func_calc_move_done {
 	if (self.velocity != '0 0 0') {
 		// After moving, set origin to exact final destination
 		vector d = self.finaldest - self.origin;
-		entity e = findradius(ENTITY_CENTER(self), vlen(self.maxs - self.mins) * 0.5);
-		for (; e; e = e.chain) {
+		entity e = vm_findradius_field(ENTITY_CENTER(self), vlen(self.maxs - self.mins) * 0.5, func_move_chain);
+		for (; e; e = e.func_move_chain) {
 			if (e.groundentity == self) {
 				setorigin(e, e.origin + d);
 				trace_box(e.origin, e.mins, e.maxs, e.origin - '0 0 8', TRACE_MOVE_NOMONSTERS, e);
@@ -480,8 +481,8 @@ void(vector tdest, vector adest, float tspeed, void() func) func_calc_move {
 	self.think1 = func;
 	self.finaldest = tdest;
 	self.v_angle = adest;
-	entity e = findradius(ENTITY_CENTER(self), vlen(self.maxs - self.mins) * 0.5);
-	for (; e; e = e.chain) {
+	entity e = vm_findradius_field(ENTITY_CENTER(self), vlen(self.maxs - self.mins) * 0.5, func_move_chain);
+	for (; e; e = e.func_move_chain) {
 		if (e.groundentity == self) teleport_bit_set(e);
 	}
 	teleport_bit_set(self);
@@ -1075,13 +1076,16 @@ void(void) spawnfunc_func_button {
 	func_button_reset();
 }
 
-float FUNC_DOOR_START_OPEN = 1;
-float FUNC_DOOR_DONT_LINK = 4;
-float FUNC_DOOR_TOGGLE = 32;
-float FUNC_DOOR_KEY_GOLD_OR_CRUSH = 8;
-float FUNC_DOOR_KEY_SILVER = 16;
-float FUNC_DOOR_KEY_BLOOD = 64;
-float FUNC_DOOR_PLAYER_ONLY = 128;
+enum {
+	FUNC_DOOR_START_OPEN = 1,
+	FUNC_DOOR_DONT_LINK = 4,
+	FUNC_DOOR_TOGGLE = 32,
+	FUNC_DOOR_KEY_GOLD_OR_CRUSH = 8,
+	FUNC_DOOR_KEY_SILVER = 16,
+	FUNC_DOOR_KEY_BLOOD = 64,
+	FUNC_DOOR_PLAYER_ONLY = 128,
+	FUNC_DOOR_NO_RELINK_WAYPOINTS = 65536,
+};
 
 void(void) func_door_go_down;
 void(void) func_door_go_up;
@@ -1115,7 +1119,7 @@ void(void) func_door_hit_top {
 		sound(self, CHAN_TRIGGER, self.noise1, VOL_BASE, ATTN_NORM);
 
 	self.state = FUNC_STATE_TOP;
-	if ((self.spawnflags & FUNC_DOOR_TOGGLE) || self.wait < 0) {
+	if (((self.spawnflags & FUNC_DOOR_TOGGLE) || self.wait < 0) && !(self.spawnflags & FUNC_DOOR_NO_RELINK_WAYPOINTS)) {
 		waypoint_relink_door(self, self.pos1);
 		waypoint_relink_door(self, self.pos2);
 		return; // don't come down automatically
@@ -1133,7 +1137,7 @@ void(void) func_door_hit_bottom {
 		sound(self, CHAN_TRIGGER, self.noise1, VOL_BASE, ATTN_NORM);
 
 	self.state = FUNC_STATE_BOTTOM;
-	if ((self.spawnflags & FUNC_DOOR_TOGGLE) || self.wait < 0) {
+	if (((self.spawnflags & FUNC_DOOR_TOGGLE) || self.wait < 0) && !(self.spawnflags & FUNC_DOOR_NO_RELINK_WAYPOINTS)) {
 		waypoint_relink_door(self, self.pos1);
 		waypoint_relink_door(self, self.pos2);
 	}
@@ -1382,16 +1386,19 @@ float(entity e1, entity e2) func_doors_touching {
 }
 
 void(void) func_doors_link {
-	entity t, starte;
+	entity t, starte, e;
 	vector cmins, cmaxs;
 	if (self.enemy)
 		return; // already linked by another door
 
 	if ((self.spawnflags & FUNC_DOOR_DONT_LINK) || cvar("sv_gameplayfix_dontlinkdoors")) {
 		self.owner = self.enemy = self;
-		IFTARGETED
-			return;
+		if (TARGET_IS_TARGETED(self)) {
+			if ((e = find(NULL, target, self.targetname)) && e.classname == "trigger_multivibrator")
+				self.spawnflags |= FUNC_DOOR_NO_RELINK_WAYPOINTS;
 
+			return;
+		}
 		if (self.health || (!self.items && cvar("g_door_shootable"))) {
 			self.takedamage = DAMAGE_YES;
 			self.event_damage = func_door_damage;
@@ -1415,7 +1422,7 @@ void(void) func_doors_link {
 			if (self.items)
 				starte.items = self.items;
 
-			IFTARGETED
+			if (TARGET_IS_TARGETED(self))
 				starte.targetname = self.targetname;
 
 			if (self.message != "")
@@ -1430,7 +1437,7 @@ void(void) func_doors_link {
 			if (self.health)
 				break;
 
-			IFTARGETED
+			if (TARGET_IS_TARGETED(self))
 				break;
 
 			self.owner.trigger_field = func_spawn_field(cmins, cmaxs);
@@ -1461,6 +1468,13 @@ void(void) func_doors_link {
 				cmaxs_z = t.absmax_z;
 		}
 	} while (1);
+	if (starte.targetname != "" && !starte.nottargeted) {
+		if ((e = find(NULL, target, starte.targetname)) && e.classname == "trigger_multivibrator") {
+			starte.spawnflags |= FUNC_DOOR_NO_RELINK_WAYPOINTS;
+			for (t = starte.enemy; t != starte; t = t.enemy)
+				t.spawnflags |= FUNC_DOOR_NO_RELINK_WAYPOINTS;
+		}
+	}
 	if (starte.targetname == "" || starte.nottargeted)
 	if (starte.health > 0 || (!starte.items && cvar("g_door_shootable"))) {
 		for (t = starte; ;) {
@@ -1523,7 +1537,7 @@ void(void) func_door_rm_hack {
 var float(entity e, entity who) func_door_trace_walk_skip_entity_next;
 float(entity e, entity who) func_door_trace_walk_skip_entity {
 	if ((trace_ent.classname == "door_rotating" || trace_ent.classname == "door")) {
-		if (!(trace_ent.spawnflags & FUNC_DOOR_TOGGLE) && // toggle door is not skippable
+		if ((!(trace_ent.spawnflags & FUNC_DOOR_TOGGLE) || (trace_ent.spawnflags & FUNC_DOOR_NO_RELINK_WAYPOINTS)) && // toggle door is not skippable
 				(!trace_ent.items || (trace_ent.items & who.items)) && // key door skippable only for key owner
 				(trace_ent.targetname == "" || trace_ent.nottargeted)) // targeted door not skippable
 		return TRUE;
@@ -1553,15 +1567,15 @@ void(void) spawnfunc_func_door {
 	self.use = func_door_use;
     if (self.spawnflags & FUNC_DOOR_KEY_GOLD_OR_CRUSH) {
 		if (self.wait < 0)
-			self.items |= IT_KEY2;
+			self.items |= ITEM_KEY2;
 		else
 			self.dmg = 10000;
 	}
 	if (self.spawnflags & FUNC_DOOR_KEY_SILVER)
-		self.items |= IT_KEY1;
+		self.items |= ITEM_KEY1;
 
 	if (self.spawnflags & FUNC_DOOR_KEY_BLOOD)
-		self.items |= IT_KEY3;
+		self.items |= ITEM_KEY3;
 
 	func_generic_squish_setup();
 	self.blocked = func_door_blocked;
@@ -1878,8 +1892,7 @@ void(void) spawnfunc_func_door_secret {
 	self.blocked = func_secret_blocked;
 	self.speed = 50;
 	self.use = func_door_secret_use;
-	IFTARGETED {
-	} else
+	if not(TARGET_IS_TARGETED(self))
 		self.spawnflags |= SECRET_YES_SHOOT;
 
 	if (self.spawnflags & SECRET_YES_SHOOT) {

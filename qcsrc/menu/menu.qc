@@ -129,7 +129,7 @@ void() menu_init_delayed {
 	gui_conwidth = gui_conheight = -1;
 	gui_draw_reset();
 	menu_update_width_height();
-	main = spawnMainWindow(); main.configureMainWindow(main);
+	main = gui_rexuiz_mainwindow_spawn(); main.configureMainWindow(main);
 	main.resizeNotify(main, '0 0 0', eX * gui_conwidth + eY * gui_conheight, '0 0 0', eX * gui_conwidth + eY * gui_conheight);
 	main.focused = 1;
 	menu_modkeys_state = 0;
@@ -284,9 +284,8 @@ void(void) menu_draw {
 	}
 	if (!menu_not_the_first_frame) {
 		menu_not_the_first_frame = 1;
-		if (menu_active)
-		if (!cvar("menu_video_played")) {
-			localcmd("set menu_video_played 1; cd loop $menu_cdtrack\n");
+		if (menu_active) {
+			localcmd("cd loop $menu_cdtrack\n");
 			menu_logo_alpha = -0.8; // no idea why, but when I start this at zero, it jumps instead of fading
 		}
 	}

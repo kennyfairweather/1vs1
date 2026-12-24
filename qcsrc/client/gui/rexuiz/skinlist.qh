@@ -1,0 +1,11 @@
+entity(void) gui_rexuiz_skinlist_spawn;
+.void(entity, float, vector, float) drawListBoxItem;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity) destroy;
+.void(entity, float, vector, float) clickListBoxItem;
+.entity textBox;
+.float realUpperMargin;
+.float columnNameOrigin;
+
+entity(void) gui_rexuiz_skinlist_make;
+void(void) gui_rexuiz_skinlist_update;

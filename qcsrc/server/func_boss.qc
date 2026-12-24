@@ -19,26 +19,40 @@ void(entity e) func_boss_volume_explode {
 	}
 }
 
+void(void) func_boss_touch {
+	if (self.solid != VM_SOLID_BSP) return;
+	if (other.flags & FLAG_PROJECTILE) return;
+	if not(other.iscreature) return;
+	if not(other.takedamage) return;
+	if (time >= other.triggerhurttime) {
+		other.triggerhurttime = time + 1;
+		damage(other, self, self, 50, WEAPON_MELEE, trace_endpos, '0 0 0');
+	}
+}
+
 void(string t) func_boss_controller_switch_target {
 	entity boss = self.enemy;
+	entity oldaiment = self.aiment;
 	self.aiment = NULL;
 	while ((self.aiment = find(self.aiment, targetname, t))) {
 		if (self.aiment.cnt == boss.cnt)
 			break;
 	}
-	if (self.aiment) {
-		if (boss.cnt && boss.velocity != '0 0 0') {
+	if (self.aiment && oldaiment) {
+		if (boss.cnt) {
 			float i;
 			entity e = self.aiment;
-			vector dir = normalize(boss.velocity);
+			vector dir = normalize(oldaiment.origin - boss.origin);
 			vector d = e.origin - boss.origin;
-			float cost = (normalize(d) * dir) * vlen(d);
+			float cost = (normalize(d) * dir) * (1 / vlen(d));
 			float cost2;
 			for (i = 0; i < 40; i++) { // search not first but some of closest corner path to more smooth transition
-				e = find(NULL, targetname, e.target);
+				if (e.target == "") break;
+				if not((e = find(NULL, targetname, e.target))) break;
 				if (e == self.aiment) break;
-				vector d = e.origin - boss.origin;
-				cost2 = (normalize(d) * dir) * vlen(d);
+				if (e.cnt != boss.cnt) continue;
+				d = e.origin - boss.origin;
+				cost2 = (normalize(d) * dir) * (1 / vlen(d));
 				if (cost2 > cost) {
 					cost = cost2;
 					self.aiment = e;
@@ -253,7 +267,7 @@ void(entity boss, entity attacker) func_boss_check_parts {
 		if (e.health > 0) return;
 	}
 	//boss defeated
-	if (boss.target2) {
+	if (boss.target2 != "") {
 		for (e = find(NULL, targetname, boss.target2); e; e = find(e, targetname, boss.target2)) {
 			if (e.use) {
 				oldself = self;
@@ -330,6 +344,7 @@ void(void) spawnfunc_func_boss {
 	self.spawnorigin = self.origin;
 	self.reset = func_boss_reset;
 	self.reset();
+	self.touch = func_boss_touch;
 }
 
 void(entity inflictor, entity attacker, float _damage, float deathtype, vector hitloc, vector force) func_boss_part_damage {
@@ -406,6 +421,7 @@ void(void) spawnfunc_func_boss_part {
 	self.spawnorigin = self.origin;
 	self.reset = func_boss_part_reset;
 	self.reset();
+	self.touch = func_boss_touch;
 }
 
 void(void) func_boss_shooter_reset {

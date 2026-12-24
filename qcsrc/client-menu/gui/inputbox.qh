@@ -1,0 +1,26 @@
+entity(void) gui_inputbox_spawn;
+.void(entity, string, float, float, string) configureInputBox;
+.void(entity) draw;
+.void(entity, string) setText;
+.void(entity, string) enterText;
+.float(entity, float, float, float) keyDown;
+.float(entity, vector) mouseRelease;
+.float(entity, vector) mousePress;
+.float(entity, vector) mouseDrag;
+.void(entity) showNotify;
+.string src;
+.float cursorPos; // characters
+.float scrollPos; // widths
+.float focusable;
+.float disabled;
+.float lastChangeTime;
+.float dragScrollTimer;
+.vector dragScrollPos;
+.float pressed;
+.float editColorCodes;
+.string forbiddenCharacters;
+.vector color;
+.vector colorF;
+.float maxLength;
+
+void InputBox_Clear_Click(entity btn, entity me);

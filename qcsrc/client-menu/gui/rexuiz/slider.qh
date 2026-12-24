@@ -1,0 +1,20 @@
+entity(void) gui_rexuiz_slider_spawn;
+.void(entity, float, float, float, string) configureNexuizSlider;
+.void(entity, float) setValue;
+.float fontSize;
+.float valueSpace;
+.string image;
+.vector tolerance;
+.float align;
+.vector color;
+.vector colorC;
+.vector colorF;
+.vector colorD;
+.vector color2;
+.string cvarName;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+.float alpha;
+.float disabledAlpha;
+
+entity(float theValueMin, float theValueMax, float theValueStep, string theCvar) gui_rexuiz_slider_make;

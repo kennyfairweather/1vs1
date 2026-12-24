@@ -1,0 +1,19 @@
+entity(void) gui_rexuiz_dialog_spawn;
+.float marginTop; // pixels
+.float marginBottom; // pixels
+.float marginLeft; // pixels
+.float marginRight; // pixels
+.float columnSpacing; // pixels
+.float rowSpacing; // pixels
+.float rowHeight; // pixels
+.float titleHeight; // pixels
+.float titleFontSize; // pixels
+.string backgroundImage;
+.float borderLines;
+.string closeButtonImage;
+.float zoomedOutTitleBarPosition;
+.float zoomedOutTitleBar;
+.float alpha;
+.void(entity) configureDialog;
+
+void(entity me) gui_rexuiz_dialog_configure;

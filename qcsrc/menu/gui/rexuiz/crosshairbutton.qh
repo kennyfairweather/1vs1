@@ -1,0 +1,14 @@
+entity(void) gui_rexuiz_crosshairbutton_spawn;
+.void(entity, float, float) configureNexuizCrosshairButton;
+.void(entity, float) setChecked;
+.void(entity) draw;
+.float fontSize;
+.string image;
+.float useDownAsChecked;
+.string src3;
+.string cvarName;
+.float cvarValueFloat;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+
+entity(float theGroup, float theCrosshair) gui_rexuiz_crosshairbutton_make;

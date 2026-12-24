@@ -11,7 +11,7 @@ void(void) spawnfunc_target_speaker {
 	if (self.noise)
 		precache_sound (self.noise);
 
-	IFTARGETED {
+	if (TARGET_IS_TARGETED(self)) {
 		if (!self.atten)
 			self.atten = ATTN_NORM;
 		else if (self.atten < 0)
@@ -115,7 +115,7 @@ void(void) spawnfunc_target_voicescript {
 }
 
 void(void) target_delay_init {
-	IFTARGETED
+	if (TARGET_IS_TARGETED(self))
 		return;
 
 	self.use();
@@ -236,33 +236,44 @@ void(void) target_speed_use {
 	else
 		s = self.speed;
 
-	if (self.spawnflags & 2)
-	if not(self.spawnflags & 256)
-		s = s + vlen(activator.velocity);
-
 	if (self.spawnflags & 256) {
 		vector v;
 		v = '0 0 0';
-		if (self.spawnflags & 4)
-			v += '1 0 0';
-
-		if (self.spawnflags & 8)
-			v += '-1 0 0';
-
-		if (self.spawnflags & 16)
-			v += '0 1 0';
-
-		if (self.spawnflags & 32)
-			v += '0 -1 0';
-
-		if (self.spawnflags & 64)
-			v += '0 0 1';
-
-		if (self.spawnflags & 128)
-			v += '0 0 -1';
-
-		activator.velocity = activator.velocity + v * s;
+		if (self.spawnflags & 4) v += '1 0 0';
+		if (self.spawnflags & 8) v += '-1 0 0';
+		if (self.spawnflags & 16) v += '0 1 0';
+		if (self.spawnflags & 32) v += '0 -1 0';
+		if (self.spawnflags & 64) v += '0 0 1';
+		if (self.spawnflags & 128) v += '0 0 -1';
+		if (self.spawnflags & 2) {
+			if (self.spawnflags & 4) activator.velocity_x = max(-activator.velocity_x, activator.velocity_x);
+			if (self.spawnflags & 8) activator.velocity_x = min(-activator.velocity_x, activator.velocity_x);
+			if (self.spawnflags & 16) activator.velocity_y = max(-activator.velocity_y, activator.velocity_y);
+			if (self.spawnflags & 32) activator.velocity_y = min(-activator.velocity_y, activator.velocity_y);
+			if (self.spawnflags & 64) activator.velocity_z = max(-activator.velocity_z, activator.velocity_z);
+			if (self.spawnflags & 128) activator.velocity_z = min(-activator.velocity_z, activator.velocity_z);
+		}
+		activator.velocity = activator.velocity + normalize(v) * s;
+	} else if (self.spawnflags & (128 | 64 | 32 | 16 | 8 | 4)) {
+		if (self.spawnflags & 2) {
+			if (self.spawnflags & 4) activator.velocity_x += s;
+			else if (self.spawnflags & 8) activator.velocity_x -= s;
+			else if (self.spawnflags & 16) activator.velocity_y += s;
+			else if (self.spawnflags & 32) activator.velocity_y -= s;
+			else if (self.spawnflags & 64) activator.velocity_z += s;
+			else if (self.spawnflags & 128) activator.velocity_z -= s;
+		} else {
+			if (self.spawnflags & 4) activator.velocity_x = s;
+			else if (self.spawnflags & 8) activator.velocity_x = -s;
+			else if (self.spawnflags & 16) activator.velocity_y = s;
+			else if (self.spawnflags & 32) activator.velocity_y = -s;
+			else if (self.spawnflags & 64) activator.velocity_z = s;
+			else if (self.spawnflags & 128) activator.velocity_z = -s;
+		}
 	} else {
+		if (self.spawnflags & 2)
+			s = s + vlen(activator.velocity);
+
 		if (activator.velocity == '0 0 0')
 			return;
 
@@ -301,8 +312,8 @@ void(void) spawnfunc_target_give {
 }
 
 void(void) target_remove_powerups_use {
-	if not(player_start_items & IT_JETPACK) {
-		activator.items &= ~IT_JETPACK;
+	if not(player_start_items & ITEM_JETPACK) {
+		activator.items &= ~ITEM_JETPACK;
 		activator.ammo_fuel = 0;
 	}
 	activator.strength_finished = 0;

@@ -46,6 +46,13 @@ enum {
 	VM_FL_JUMPRELEASED = 4096, //engine
 };
 
+enum { // powerup items, affect screen effects
+	VM_IT_INVISIBILITY = 524288,
+	VM_IT_INVULNERABILITY = 1048576,
+	VM_IT_SUIT = 2097152,
+	VM_IT_QUAD = 4194304,
+};
+
 enum {
 	VM_SOLID_NOT = 0,
 	VM_SOLID_TRIGGER = 1,
@@ -135,6 +142,7 @@ entity(entity start, .string fld, string match) find = #18;
 string(string s) precache_sound = #19;
 string(string s) precache_model = #20;
 entity(vector org, float rad) findradius = #22;
+entity(vector org, float rad, .entity field) vm_findradius_field = #22;
 //void(string s) dprint = #25;
 string(float f) vm_ftos = #26;
 string(vector v) vm_vtos = #27;
@@ -194,20 +202,8 @@ float(string name, string value, ...) registercvar = #93;
 //idea: LordHavoc
 //darkplaces implementation: LordHavoc
 //builtin definitions:
-float(float a, float b) min = #94;
-float(float a, float b, float c) min3 = #94;
-float(float a, float b, float c, float d) min4 = #94;
-float(float a, float b, float c, float d, float e) min5 = #94;
-float(float a, float b, float c, float d, float e, float f) min6 = #94;
-float(float a, float b, float c, float d, float e, float f, float g) min7 = #94;
-float(float a, float b, float c, float d, float e, float f, float g, float h) min8 = #94;
-float(float a, float b) max = #95;
-float(float a, float b, float c) max3 = #95;
-float(float a, float b, float c, float d) max4 = #95;
-float(float a, float b, float c, float d, float e) max5 = #95;
-float(float a, float b, float c, float d, float e, float f) max6 = #95;
-float(float a, float b, float c, float d, float e, float f, float g) max7 = #95;
-float(float a, float b, float c, float d, float e, float f, float g, float h) max8 = #95;
+float(float a, float b, ...) min = #94;
+float(float a, float b, ...) max = #95;
 float(float minimum, float val, float maximum) bound = #96;
 //description:
 //min returns the lowest of all the supplied numbers.
@@ -370,16 +366,16 @@ entity(.float fld, float match) findchainflags = #450;
 //idea: ??
 //darkplaces implementation: LordHavoc
 //functions to manage string buffer objects - that is, arbitrary length string arrays that are handled by the engine
-float() buf_create = #460;
-void(float bufhandle) buf_del = #461;
-float(float bufhandle) buf_getsize = #462;
-void(float bufhandle_from, float bufhandle_to) buf_copy = #463;
-void(float bufhandle, float sortpower, float backward) buf_sort = #464;
-string(float bufhandle, string glue) buf_implode = #465;
-string(float bufhandle, float string_index) bufstr_get = #466;
-void(float bufhandle, float string_index, string str) bufstr_set = #467;
-float(float bufhandle, string str, float order) bufstr_add = #468;
-void(float bufhandle, float string_index) bufstr_free = #469;
+float() vm_buf_create = #460;
+void(float bufhandle) vm_buf_del = #461;
+float(float bufhandle) vm_buf_getsize = #462;
+void(float bufhandle_from, float bufhandle_to) vm_buf_copy = #463;
+void(float bufhandle, float sortpower, float backward) vm_buf_sort = #464;
+string(float bufhandle, string glue) vm_buf_implode = #465;
+string(float bufhandle, float string_index) vm_bufstr_get = #466;
+void(float bufhandle, float string_index, string str) vm_bufstr_set = #467;
+float(float bufhandle, string str, float order) vm_bufstr_add = #468;
+void(float bufhandle, float string_index) vm_bufstr_free = #469;
 
 //DP_QC_ASINACOSATANATAN2TAN
 //idea: Urre

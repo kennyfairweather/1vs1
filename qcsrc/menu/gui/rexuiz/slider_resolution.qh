@@ -1,0 +1,7 @@
+entity(void) gui_rexuiz_slider_resolution_spawn;
+.void(entity) configureNexuizResolutionSlider;
+.void(entity, float, float) addResolution;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+
+entity(void) gui_rexuiz_slider_resolution_make;

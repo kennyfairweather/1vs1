@@ -1,0 +1,32 @@
+entity(void) gui_button_spawn;
+.void(entity, string, float, string) configureButton;
+.void(entity) draw;
+.void(entity) showNotify;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.float(entity, float, float, float) keyDown;
+.float(entity, vector) mousePress;
+.float(entity, vector) mouseDrag;
+.float(entity, vector) mouseRelease;
+.void(entity, entity) onClick;
+.entity onClickEntity;
+.string src;
+.string srcSuffix;
+.string src2; // is centered, same aspect, and stretched to label size
+.float src2scale;
+.float srcMulti; // 0: button square left, text right; 1: button stretched, text over it
+.float buttonLeftOfText;
+.float focusable;
+.float pressed;
+.float clickTime;
+.float disabled;
+.float disabledAlpha;
+.float forcePressed;
+.vector color;
+.vector colorC;
+.vector colorF;
+.vector colorD;
+.vector color2;
+.float alpha2;
+.vector origin;
+.vector size;
+void(entity me) gui_button_show;

@@ -1,0 +1,29 @@
+entity(void) gui_nexposee_spawn;
+.void(entity) draw;
+.float(entity, float, float, float) keyDown;
+.float(entity, float, float, float) keyUp;
+.float(entity, vector) mousePress;
+.float(entity, vector) mouseMove;
+.float(entity, vector) mouseRelease;
+.float(entity, vector) mouseDrag;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity) focusEnter;
+.void(entity) close;
+.float animationState;
+.float animationFactor;
+.entity selectedChild;
+.entity mouseFocusedChild;
+.void(entity, entity, vector, vector, float) addItem;
+.void(entity) calc;
+.void(entity, entity, vector, float, float) setNexposee;
+.vector mousePosition;
+.void(entity, entity, vector) pullNexposee;
+.float instanceOfNexposee;
+
+void(entity button, entity theOther) gui_nexposee_close_click; // un-exposees the current state
+// animation states:
+//   0 = thumbnails seen
+//   1 = zooming in
+//   2 = zoomed in
+//   3 = zooming out
+// animation factor: 0 = minimum theSize, 1 = maximum theSize

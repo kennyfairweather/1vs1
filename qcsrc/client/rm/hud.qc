@@ -375,6 +375,16 @@ void(float prog, vector hud_sector_pos, vector hud_sector, vector c_sector, vect
 	if (a) drawpic(hpos, rm_skin_image_progress_head, hsize, rm_skin_progress_head_color, a, VM_DRAWFLAG_NORMAL);
 }
 
+float(float i) rm_hud_get_ammo_low {
+	switch (i) {
+	case 0: return weapon_ammo_shells_low;
+	case 1: return weapon_ammo_bullets_low;
+	case 2: return weapon_ammo_rockets_low;
+	case 3: return weapon_ammo_cells_low;
+	}
+	return 0;
+}
+
 float(float i) rm_hud_get_ammo_stat {
 	switch (i) {
 	case 0: return VM_STAT_SHELLS;
@@ -387,10 +397,10 @@ float(float i) rm_hud_get_ammo_stat {
 
 float(float i) rm_hud_get_ammo_item_code {
 	switch(i) {
-	case 0: return IT_SHELLS;
-	case 1: return IT_NAILS;
-	case 2: return IT_ROCKETS;
-	case 3: return IT_CELLS;
+	case 0: return ITEM_SHELLS;
+	case 1: return ITEM_NAILS;
+	case 2: return ITEM_ROCKETS;
+	case 3: return ITEM_CELLS;
 	}
 	return -1;
 }
@@ -671,15 +681,15 @@ void(vector sectorpos) rm_hud_powerups_draw {
 		}
 	}
 	if (sbar_keys_is_powerups)
-	if (sbar_stat_items & IT_KEYS) {
+	if (sbar_stat_items & ITEM_KEYS) {
 		pos = sectorpos;
-		if (sbar_stat_items & IT_KEY1) {
+		if (sbar_stat_items & ITEM_KEY1) {
 			drawpic(pos + (strength_time ? '0 -32 0' : '0 0 0'), "gfx/hud/sb_kh_blue", picsize, '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_ADDITIVE);
 		}
-		if (sbar_stat_items & IT_KEY2) {
+		if (sbar_stat_items & ITEM_KEY2) {
 			drawpic(pos + ((strength_time2 || invincibility_time2) ? '40 -32 0' : '40 0 0'), "gfx/hud/sb_kh_yellow", picsize, '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_ADDITIVE);
 		}
-		if (sbar_stat_items & IT_KEY3) {
+		if (sbar_stat_items & ITEM_KEY3) {
 			drawpic(pos + (invincibility_time ? '80 -32 0' : '80 0 0'), "gfx/hud/sb_kh_red", picsize, '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_ADDITIVE);
 		}
 	}
@@ -807,10 +817,10 @@ void(void) rm_hud_draw {
 		}
 	}
 	float pw_alpha = 0;
-	rm_hud_powerups_enabled = ((sbar_stat_items & IT_POWERUPS) ? 1 : 0);
+	rm_hud_powerups_enabled = ((sbar_stat_items & ITEM_POWERUPS) ? 1 : 0);
 	if not(rm_hud_powerups_enabled)
 	if (sbar_keys_is_powerups) {
-		rm_hud_powerups_enabled = ((sbar_stat_items & IT_KEYS) ? 1 : 0);
+		rm_hud_powerups_enabled = ((sbar_stat_items & ITEM_KEYS) ? 1 : 0);
 	}
 	if (rm_hud_powerups_enabled != rm_hud_powerups_state) {
 		if (rm_hud_powerups_enabled)
@@ -931,12 +941,17 @@ void(void) rm_hud_draw {
 		// teamhud
 		hud_sector_x = thwidth;
 		hud_sector_pos_x = next_sector;
-		if (rm_hud_game_info_enabled && sbar_score_draw != sbar_nothing_draw) {
+		if (sbar_score_draw != sbar_nothing_draw && sbar_game_hud != sbar_nothing_draw) {
 			RM_HUD_LINE_SECTOR({
 				sector_mod = '0 0 0';
-			}, RM_HUD_BG_SECTOR, RM_HUD_BG_BORDER, RM_HUD_A_SECTOR, RM_HUD_A_BORDER)
-			game_info_pos = hud_sector_pos - '0 8 0';
-			game_info_size = hud_sector + '0 16 0';
+			}, RM_HUD_BG_SECTOR, RM_HUD_BG_BORDER, (rm_hud_game_info_enabled ? RM_HUD_A_SECTOR : 0), (rm_hud_game_info_enabled ? RM_HUD_A_BORDER : 0))
+			if (rm_hud_game_info_enabled) {
+				game_info_pos = hud_sector_pos - '0 8 0';
+				game_info_size = hud_sector + '0 16 0';
+			} else {
+				hud_sector_pos_x = next_sector;
+				hud_sector_x = -bw_right - bw_left;
+			}
 		} else {
 			hud_sector_pos_x = next_sector;
 			hud_sector_x = -bw_right - bw_left;
@@ -1042,12 +1057,17 @@ void(void) rm_hud_draw {
 			hud_sector_x = RM_HUD_SECWIDTH_NORMAL;
 
 		hud_sector_pos_x = next_sector;
-		if (rm_hud_game_info_enabled) {
+		if (sbar_score_draw != sbar_nothing_draw && sbar_game_hud != sbar_nothing_draw) {
 			RM_HUD_LINE_SECTOR({
 				sector_mod = '0 0 0';
-			}, RM_HUD_BG_SECTOR, RM_HUD_BG_BORDER, RM_HUD_A_SECTOR, RM_HUD_A_BORDER)
-			game_info_pos = hud_sector_pos - '0 8 0';
-			game_info_size = hud_sector + '0 16 0';
+			}, RM_HUD_BG_SECTOR, RM_HUD_BG_BORDER, (rm_hud_game_info_enabled ? RM_HUD_A_SECTOR : 0), (rm_hud_game_info_enabled ? RM_HUD_A_BORDER : 0))
+			if (rm_hud_game_info_enabled) {
+				game_info_pos = hud_sector_pos - '0 8 0';
+				game_info_size = hud_sector + '0 16 0';
+			} else {
+				hud_sector_x = -bw_left - bw_right;
+				hud_sector_pos_x = next_sector;
+			}
 		} else {
 			hud_sector_x = -bw_left - bw_right;
 			hud_sector_pos_x = next_sector;
@@ -1177,6 +1197,7 @@ void(void) rm_hud_draw {
 	// weapon icons
 		sbar_weapons_draw(SBAR_WEAPONS_POSITION_DEFAULT, 1);
 		// ammo
+		sbar_ammo_low_draw();
 		float a_offset = 0;
 		a_unused = 4 - a_unused;
 		vector pos = '0 0 0';
@@ -1198,12 +1219,12 @@ void(void) rm_hud_draw {
 					pos_x = ammosector_pos;
 					drawpic(pos + '0 5 0', rm_hud_get_ammo_picture(i), '24 24 0', '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 					if (!a) {
-						if (sbar_stat_items & IT_UNLIMITED_WEAPON_AMMO)
+						if (sbar_stat_items & ITEM_UNLIMITED_WEAPON_AMMO)
 							a = max(0, isclip);
 
 						draw_pic_expanding(pos + '0 5 0', rm_hud_get_ammo_picture(i), '24 24 0', '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_NORMAL, 1 - bound(0, (rm_hud_ammo_notify_time - time)*2, 1));
 					}
-					if (a < 10 && !isclip)
+					if (a < rm_hud_get_ammo_low(i) && !isclip)
 						sbar_draw_num(pos + '26 5 0', a, 3, 0, 24, '0.7 0 0', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 					else
 						sbar_draw_num(pos + '26 5 0', a, 3, 0, 24, '1 1 1', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
@@ -1214,16 +1235,20 @@ void(void) rm_hud_draw {
 					pos_x = ammosector_pos;
 					rm_hud_ammo_last = i;
 					drawpic(pos + '0 5 0', rm_hud_get_ammo_picture(i), '24 24 0', '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
-					if (a < 10 && !isclip)
+					if (a < rm_hud_get_ammo_low(i) && !isclip)
 						sbar_draw_num(pos + '26 5 0', a, 3, 0, 24, '0.7 0 0', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 					else
 						sbar_draw_num(pos + '26 5 0', (isclip ? max(0, isclip) : a), 3, 0, 24, '1 1 1', 0, sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
 				}
-				if ((isclip || !(sbar_stat_items & itemcode)) && !(sbar_stat_items & IT_UNLIMITED_WEAPON_AMMO) && (i != rm_hud_ammo_last || CVAR(cl_rm_hud_alt))) {
+				if ((isclip || !(sbar_stat_items & itemcode)) && !(sbar_stat_items & ITEM_UNLIMITED_WEAPON_AMMO) && (i != rm_hud_ammo_last || CVAR(cl_rm_hud_alt))) {
 					pos_y = sbar_bottom_y - 43;
 					pos_x = ammosector_pos - bw_left + ((RM_HUD_SECWIDTH_NORMAL + bw_right)/2) + a_offset - (42/2) * min(a_unused, ((CVAR(cl_rm_hud_alt) && CVAR(vid_conwidth) >= 950) ? 4 : 3));
 					drawpic(pos, rm_hud_get_ammo_picture(i), '10 10 0', '1 1 1', sbar_alpha_fg, VM_DRAWFLAG_NORMAL);
-					sbar_draw_num(pos + '9 1 0', a, 3, 0, 10, '0.7 0.7 0.7', 0, sbar_alpha_fg * 0.7, VM_DRAWFLAG_NORMAL);
+					if (isclip || a >= rm_hud_get_ammo_low(i))
+						sbar_draw_num(pos + '9 1 0', a, 3, 0, 10, '0.7 0.7 0.7', 0, sbar_alpha_fg * 0.7, VM_DRAWFLAG_NORMAL);
+					else
+						sbar_draw_num(pos + '9 1 0', a, 3, 0, 10, '0.7 0 0', 0, sbar_alpha_fg * 0.7, VM_DRAWFLAG_NORMAL);
+
 					a_offset += 42;
 				}
 			}
@@ -1304,7 +1329,7 @@ void(void) rm_hud_draw {
 	// draw strength/invincibility icon and timer
 	rm_hud_powerups_draw(powerup_pos);
 	sbar_runes_draw();
-	if (game_info_size != '0 0 0')
+	if (sbar_score_draw != sbar_nothing_draw)
 		sbar_game_hud(game_info_pos, game_info_size, 1);
 }
 

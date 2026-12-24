@@ -1,3 +1,43 @@
+#ifdef CSQC
+#define draw drawGUI
+#define frame frameGUI
+#endif
+#include "gui/object.qh"
+#include "gui/item.qh"
+#include "gui/container.qh"
+#include "gui/inputcontainer.qh"
+#include "gui/nexposee.qh"
+#include "gui/modalcontroller.qh"
+#include "gui/image.qh"
+#include "gui/label.qh"
+#include "gui/button.qh"
+#include "gui/checkbox.qh"
+#include "gui/radiobutton.qh"
+#include "gui/borderimage.qh"
+#include "gui/slider.qh"
+#include "gui/dialog.qh"
+#include "gui/tab.qh"
+#include "gui/textslider.qh"
+#include "gui/listbox.qh"
+#include "gui/inputbox.qh"
+#include "gui/rexuiz/dialog.qh"
+#include "gui/rexuiz/button.qh"
+#include "gui/rexuiz/commandbutton.qh"
+#include "gui/rexuiz/bigcommandbutton.qh"
+#include "gui/rexuiz/dialog_teamselect.qh"
+#include "gui/rexuiz/textlabel.qh"
+#include "gui/rexuiz/slider.qh"
+#include "gui/rexuiz/checkbox.qh"
+#include "gui/rexuiz/textslider.qh"
+#include "gui/rexuiz/listbox.qh"
+#include "gui/rexuiz/inputbox.qh"
+#include "gui/rexuiz/dialog_quit.qh"
+#include "gui/rexuiz/dialog_saveload.qh"
+#include "gui/rexuiz/rootdialog.qh"
+#ifdef CSQC
+#undef draw
+#undef frame
+#endif
 #include "cvar.qh"
 #include "gui.qh"
 #include "skin.qh"

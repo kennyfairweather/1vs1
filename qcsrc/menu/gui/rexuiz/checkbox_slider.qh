@@ -1,0 +1,18 @@
+entity(void) gui_rexuiz_checkbox_slider_spawn;
+.void(entity, float, float, entity, string) configureNexuizSliderCheckBox;
+.void(entity, float) setChecked;
+.void(entity) draw;
+.float fontSize;
+.string image;
+.vector color;
+.vector colorC;
+.vector colorF;
+.vector colorD;
+.float alpha;
+.float disabledAlpha;
+.entity controlledSlider;
+.float offValue;
+.float inverted;
+.float savedValue;
+
+entity(float theOffValue, float isInverted, entity theControlledSlider, string theText) gui_rexuiz_checkbox_slider_make;

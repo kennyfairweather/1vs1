@@ -1,0 +1,18 @@
+entity(void) gui_rexuiz_gametypebutton_spawn;
+.void(entity, float, string, string) configureNexuizGametypeButton;
+.void(entity, float) setChecked;
+.float fontSize;
+.string image;
+.vector color;
+.vector colorC;
+.vector colorF;
+.vector colorD;
+.float srcMulti;
+.float useDownAsChecked;
+.string cvarName;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+.float alpha;
+.float disabledAlpha;
+
+entity(float theGroup, string theCvar, string theText) gui_rexuiz_gametypebutton_make;

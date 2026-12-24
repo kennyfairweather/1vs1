@@ -1,0 +1,6 @@
+entity(void) gui_rexuiz_slider_decibels_spawn;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+.string(entity, float) valueToText;
+
+entity(float theValueMin, float theValueMax, float theValueStep, string theCvar) gui_rexuiz_slider_decibels_make;

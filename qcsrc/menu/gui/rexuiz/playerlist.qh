@@ -1,0 +1,17 @@
+entity(void) gui_rexuiz_playerlist_spawn;
+.float rowsPerItem;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.void(entity, float, vector, float) drawListBoxItem;
+.vector realFontSize;
+.float columnNameOrigin;
+.float columnNameSize;
+.float columnScoreOrigin;
+.float columnScoreSize;
+.float realUpperMargin;
+.vector origin;
+.vector itemAbsSize;
+.void(entity, string) setPlayerList;
+.string(entity, float, float) getPlayerList;
+.float playerList;
+
+entity(void) gui_rexuiz_playerlist_make;

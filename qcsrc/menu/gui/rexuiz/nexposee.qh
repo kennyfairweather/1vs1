@@ -1,0 +1,5 @@
+entity(void) gui_rexuiz_nexposee_spawn;
+.void(entity) configureNexuizNexposee;
+.void(entity) close;
+
+entity(void) gui_rexuiz_nexposee_make;

@@ -1,0 +1,19 @@
+entity(void) gui_rexuiz_radiobutton_spawn;
+.void(entity, float, string, string, string) configureNexuizRadioButton;
+.void(entity) draw;
+.void(entity, float) setChecked;
+.float fontSize;
+.string image;
+.vector color;
+.vector colorC;
+.vector colorF;
+.vector colorD;
+.string cvarName;
+.string cvarValue;
+.string cvarOffValue;
+.void(entity) loadCvars;
+.void(entity) saveCvars;
+.float alpha;
+.float disabledAlpha;
+
+entity(float theGroup, string theCvar, string theValue, string theText) gui_rexuiz_radiobutton_make;

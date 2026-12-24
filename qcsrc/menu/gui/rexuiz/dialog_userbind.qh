@@ -1,0 +1,12 @@
+entity(void) gui_rexuiz_dialog_userbind_spawn;
+.void(entity, string, string, string) loadUserBind;
+.void(entity) fill;
+.string title;
+.vector color;
+.float intendedWidth;
+.float rows;
+.float columns;
+.entity keybindBox;
+.entity nameBox;
+.entity commandPressBox;
+.entity commandReleaseBox;

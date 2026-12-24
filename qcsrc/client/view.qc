@@ -2,7 +2,6 @@ enum {
 	VIEW_CAMERA_FREE = 1,
 	VIEW_CAMERA_CHASE = 2,
 };
-float view_drawtime;
 float view_project_is_broken;
 float view_old_view_width, view_old_view_height, view_old_zoom, view_old_fov, view_old_vid_pixelheight;
 float view_fovx, view_fovy; //must be global because of goto skip
@@ -23,6 +22,7 @@ vector(void) view_fov_calculate {
 	if (zoomfactor < 1 || zoomfactor > 16)
 		zoomfactor = 2.5;
 
+	float zoomfactorinv = 1 / zoomfactor;
 	zoomspeed = CVAR(cl_zoomspeed);
 	if (zoomspeed >= 0)
 		if (zoomspeed < 0.5 || zoomspeed > 16)
@@ -38,22 +38,22 @@ vector(void) view_fov_calculate {
 	} else {
 		if (zoomspeed < 0) { // instant zoom
 			if (zoomdir)
-				view_zoom_current = 1 / zoomfactor;
+				view_zoom_current = zoomfactorinv;
 			else
 				view_zoom_current = 1;
 		} else {
 			if (zoomdir)
 				view_zoom_current = 1 / bound(1, 1 / view_zoom_current + view_drawframetime * zoomspeed * (zoomfactor - 1), zoomfactor);
 			else
-				view_zoom_current = bound(1 / zoomfactor, view_zoom_current + view_drawframetime * zoomspeed * (1 - 1 / zoomfactor), 1);
+				view_zoom_current = bound(zoomfactorinv, view_zoom_current + view_drawframetime * zoomspeed * (1 - zoomfactorinv), 1);
 		}
 	}
-	if (math_almost_equals(view_zoom_current, 1))
+	if (view_zoom_current >= 1)
 		view_zoom_fraction_current = 0;
-	else if (math_almost_equals(view_zoom_current, 1/zoomfactor))
+	else if (view_zoom_current <= zoomfactorinv)
 		view_zoom_fraction_current = 1;
 	else
-		view_zoom_fraction_current = (view_zoom_current - 1) / (1/zoomfactor - 1);
+		view_zoom_fraction_current = (view_zoom_current - 1) / (zoomfactorinv - 1);
 
 	if (CVAR(cl_zoomsensitivity) < 1)
 		setsensitivityscale(pow(view_zoom_current, 1 - CVAR(cl_zoomsensitivity)));
@@ -167,14 +167,14 @@ void(float w, float h) CSQC_UpdateView { //called by engine
 		else
 			team_my = player_color(player_localnum);
 	}
-	server_ticrate = getstatf(VM_STAT_MOVEVARS_TICRATE) * getstatf(VM_STAT_MOVEVARS_TIMESCALE);
+	float ts = max(getstatf(VM_STAT_MOVEVARS_TIMESCALE), 0.001);
+	server_ticrate = getstatf(VM_STAT_MOVEVARS_TICRATE) * ts;
 	// Render the Scene
 	view_width = w;
 	view_height = h;
 	view_crosshair = TRUE;
 	fog_force();
-	view_drawframetime = max(0.000001, time - view_drawtime);
-	view_drawtime = time;
+	view_drawframetime = frametime / ts;
 	view_fov = cvar("fov");
 	view_anybutton_zoom = input_button_zoom;
 	if (input_button_attack2_allowed) {

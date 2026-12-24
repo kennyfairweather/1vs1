@@ -760,12 +760,8 @@ void nadget_AdvanceRegen(entity plr, float delta, float limit) {
 
     if(plr.hg_ctx_regentime <= 0) {
         float rem = -plr.hg_ctx_regentime;
-        if(math_almost_equals(rem, 0))
-            rem = 0;
-
         plr.hg_ctx_ammo += 1;
         nadget_SetRegenTime(plr, nadget_RegenTime(plr));
-
         if(rem)
             nadget_AdvanceRegen(plr, rem, limit);
     }
@@ -1037,7 +1033,7 @@ void nadget_Pick(float tokens) {
 	float success, t, i, argc;
 
 	if(g_nadgets_double && t1 == t2 && t1 != NADGET_RANDOM && t2 != NADGET_RANDOM) {
-		sprint(self, "^1Primary and secondary nadgets can't be of the same type\n");
+		vm_sprint(self, "^1Primary and secondary nadgets can't be of the same type\n");
 		return;
 	}
 
@@ -1082,7 +1078,7 @@ void nadget_Pick(float tokens) {
 		}
 
 		if(!success) {
-			sprint(self, "^1This nadget type is either invalid or not allowed on this server.\n");
+			vm_sprint(self, "^1This nadget type is either invalid or not allowed on this server.\n");
 			return;
 		}
 	}, g_nadgets_double)

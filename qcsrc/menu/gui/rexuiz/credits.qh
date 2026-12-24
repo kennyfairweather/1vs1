@@ -1,0 +1,14 @@
+entity(void) gui_rexuiz_credits_spawn;
+.void(entity) configureNexuizCreditsList;
+.float rowsPerItem;
+.void(entity) draw;
+.void(entity, float, vector, float) drawListBoxItem;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.float(entity, float, float, float) keyDown;
+.void(entity) destroy;
+.vector realFontSize;
+.float realUpperMargin;
+.float bufferIndex;
+.float scrolling;
+
+entity(void) gui_rexuiz_credits_make;

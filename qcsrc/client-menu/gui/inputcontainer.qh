@@ -1,0 +1,12 @@
+entity(void) gui_inputcontainer_spawn;
+.float(entity, float, float, float) keyDown;
+.float(entity, vector) mouseMove;
+.float(entity, vector) mousePress;
+.float(entity, vector) mouseRelease;
+.float(entity, vector) mouseDrag;
+.void(entity) focusLeave;
+.void(entity, vector, vector, vector, vector) resizeNotify;
+.float(entity, vector) _changeFocusXY;
+.entity mouseFocusedChild;
+.float isTabRoot;
+.float instanceOfInputContainer;

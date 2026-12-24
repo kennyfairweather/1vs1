@@ -175,6 +175,13 @@ float() akimbo_weapon_rate_factor {
 	return f * akimbo_weapon_rate_factor_next();
 }
 
+var float(entity e, vector v, string snd) akimbo_weapon_setup_shotdir_hanlde_next;
+float(entity e, vector v, string snd) akimbo_weapon_setup_shotdir_hanlde {
+	akimbo_weapon_setup_shotdir_hanlde_next(e, v, snd);
+	weapon_shotdir = v;
+	return TRUE;
+}
+
 float akimbo_init_done;
 void(void) akimbo_init_common {
 	float i, j;
@@ -203,6 +210,8 @@ void(void) akimbo_init_common {
 	plugin_chain_player_clear = akimbo_player_clear;
 	akimbo_weapon_rate_factor_next = plugin_chain_weapon_rate_factor;
 	plugin_chain_weapon_rate_factor = akimbo_weapon_rate_factor;
+	akimbo_weapon_setup_shotdir_hanlde_next = plugin_chain_weapon_setup_shotdir_hanlde;
+	plugin_chain_weapon_setup_shotdir_hanlde = akimbo_weapon_setup_shotdir_hanlde;
 }
 
 void(entity e, string args, float set) akimbo_ability_init {
@@ -234,7 +243,7 @@ void(void) akimbo_init {
 	entity e;
 	akimbo_supported_weapons = 0;
 	WEAPON_INFO_FOR_EACH(e) {
-		if (e.weapon == WEAPON_TUBA || e.weapon == WEAPON_FIREBALL || e.weapon == WEAPON_MELEE || e.weapon == WEAPON_HOOK || e.weapon == WEAPON_PORTO || e.weapon == WEAPON_MINSTANEX)
+		if (e.weapon == WEAPON_TUBA || e.weapon == WEAPON_MELEE || e.weapon == WEAPON_HOOK || e.weapon == WEAPON_PORTO || e.weapon == WEAPON_MINSTANEX)
 			continue;
 
 		akimbo_supported_weapons |= e.weapons;
