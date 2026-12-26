@@ -405,6 +405,8 @@ void(void) entity_spawn_pre {
 
 	float count_multi = cvar(strcat("g_spawncountmultiply_", self.classname));
 	if (count_multi) self.count *= count_multi;
+	if (self.classname == "info_player_start" || self.classname == "info_player_coop")
+		self.spawn_from_sp = TRUE;
 	if (!entity_spawn_replace(cvar_string(strcat("g_spawnreplace_", self.classname)))) {
 		if (entity_spawn_replace(cvar_string(strcat("sv_spawnreplace_", self.classname))))
 			entity_spawn_replace(cvar_string(strcat("g_spawnreplace_", self.classname)));

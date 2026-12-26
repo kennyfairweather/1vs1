@@ -6,11 +6,23 @@ void(void) spawnfunc_info_null {
 }
 
 
+void(void) info_player_deathmatch_coop_check {
+	entity e;
+	for (e = NULL; (e = find(e, classname, "info_player_deathmatch")); ) {
+		if (e.spawn_from_sp) {
+			remove(self);
+			return;
+		}
+	}
+}
+
 void(void) spawnfunc_info_player_deathmatch {
 	self.classname = "info_player_deathmatch";
 	spawn_relocate();
 	vector org = waypoint_fixorigin(self.origin);
 	waypoint_spawn(org, org, WAYPOINTFLAG_GENERATED);
+	if ((game_type == GAME_TYPE_COOP || game_type == GAME_TYPE_SINGLE) && !self.spawn_from_sp)
+		entity_initialize(self, info_player_deathmatch_coop_check, INITPRIO_LAST);
 }
 
 /*QUAKED spawnfunc_info_player_team1 (1 0 0) (-16 -16 -24) (16 16 24)
