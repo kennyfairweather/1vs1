@@ -608,9 +608,9 @@ void monster_spawn_think() {
 }
 
 void monster_spawn_use() {
-	// Quake 1 monster_* entities (without "_spawn" suffix) use targetname for one-shot
-	// wake/ambush triggers; don't reset and respawn them infinitely on repeated triggers.
-	if (strstrofs(self.classname, "_spawn", 0) < 0) {
+	// In Coop/Single, Quake 1 monsters have no explicit cnt (self.cnt <= 0) and use targetname
+	// for one-shot wake/ambush triggers; don't reset and respawn them infinitely on repeated triggers.
+	if ((game_type == GAME_TYPE_COOP || game_type == GAME_TYPE_SINGLE) && self.cnt <= 0) {
 		if (self.teleport_time)
 			return;
 	} else if not(self.spawnflags & 1)
