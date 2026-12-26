@@ -317,7 +317,7 @@ void monster_event_damage(entity inflictor, entity attacker, float _damage, floa
 		plugin_monster_killed(attacker);
 		entity o = self.owner;
 		float quant = plugin_monster_quant();
-		if (o.spawnflags & 1) {
+		if ((o.spawnflags & 1) && !((game_type == GAME_TYPE_COOP || game_type == GAME_TYPE_SINGLE) && o.cnt <= 0)) {
 			o.nextthink = time + o.respawntime;
 			o.dmg = o.dmg + quant;
 		}
