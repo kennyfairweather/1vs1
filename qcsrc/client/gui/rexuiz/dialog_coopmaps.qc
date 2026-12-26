@@ -186,8 +186,25 @@ void(entity me) gui_rexuiz_coopmapgrid_draw {
 			float label_h = max(me.realFontSize_y * 1.45, sz_y * 0.20);
 			vector img_o = o + '0.003 0.004 0';
 			vector img_sz = eX * (sz_x - 0.006) + eY * (sz_y - label_h - 0.006);
-			if (pic != "")
-				drawpic(gui_box_to_global(img_o, gui_draw_shift, gui_draw_scale), pic, gui_box_to_global_size(img_sz, gui_draw_scale), '1 1 1', gui_draw_alpha, 0);
+			if (pic != "") {
+				vector dst_pos = gui_box_to_global(img_o, gui_draw_shift, gui_draw_scale);
+				vector dst_sz = gui_box_to_global_size(img_sz, gui_draw_scale);
+				vector isz = drawgetimagesize(pic);
+				if (isz_x > 0 && isz_y > 0 && dst_sz_x > 0 && dst_sz_y > 0) {
+					float img_aspect = isz_x / isz_y;
+					float box_aspect = dst_sz_x / dst_sz_y;
+					if (img_aspect > box_aspect) {
+						float new_h = dst_sz_x / img_aspect;
+						dst_pos_y += (dst_sz_y - new_h) * 0.5;
+						dst_sz_y = new_h;
+					} else {
+						float new_w = dst_sz_y * img_aspect;
+						dst_pos_x += (dst_sz_x - new_w) * 0.5;
+						dst_sz_x = new_w;
+					}
+				}
+				drawpic(dst_pos, pic, dst_sz, '1 1 1', gui_draw_alpha, 0);
+			}
 
 			vector bar_o = o + eY * (sz_y - label_h);
 			vector bar_sz = eX * sz_x + eY * label_h;
