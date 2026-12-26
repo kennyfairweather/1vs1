@@ -587,11 +587,18 @@ void monster_spawn_think() {
 	}
 	self.spawnflags = oldself.spawnflags;
 	if (self.spawnflags & MONSTER_SPAWN_SHIELDED) {
-		precache_model("models/vhshield.md3");
-		entity shield_destroy = spawn();
-		shield_destroy.owner = self;
-		shield_destroy.targetname = "monster_shield_destroy";
-		shield_destroy.use = monster_shield_destroy;
+		if (!find(NULL, target, "monster_shield_destroy") &&
+			!find(NULL, target2, "monster_shield_destroy") &&
+			!find(NULL, target3, "monster_shield_destroy") &&
+			!find(NULL, target4, "monster_shield_destroy")) {
+			self.spawnflags &= ~MONSTER_SPAWN_SHIELDED;
+		} else {
+			precache_model("models/vhshield.md3");
+			entity shield_destroy = spawn();
+			shield_destroy.owner = self;
+			shield_destroy.targetname = "monster_shield_destroy";
+			shield_destroy.use = monster_shield_destroy;
+		}
 	}
 	setsize(self, oldself.mins, oldself.maxs);
 	// Lift monsters with deeper Rexuiz hulls out of Quake 1 floors if spawned in solid
