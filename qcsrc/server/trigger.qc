@@ -560,6 +560,71 @@ float(vector start, vector mi, vector ma, vector end) trigger_tracebox_hits_hurt
 	return FALSE;
 }
 
+.vector deathpit_safe_origin;
+.vector deathpit_safe_angles;
+.float deathpit_safe_set;
+.float deathpit_safe_time;
+float deathpit_init_done;
+var void(void) deathpit_player_think_next;
+
+void(void) deathpit_player_think {
+	deathpit_player_think_next();
+	if (self.classname == "player" && self.deadflag == DEAD_NO)
+	if ((self.flags & FLAG_ONGROUND) && self.groundentity == world && !self.waterlevel)
+	if (time >= self.deathpit_safe_time) {
+		trace_box(self.origin, self.mins, self.maxs, self.origin - '0 0 16', TRACE_MOVE_NOMONSTERS, self);
+		if (!trace_startsolid && trace_fraction < 1.0 && !trigger_tracebox_hits_hurt(self.origin, self.mins, self.maxs, self.origin)) {
+			self.deathpit_safe_origin = self.origin;
+			self.deathpit_safe_angles = '0 1 0' * self.v_angle_y;
+			self.deathpit_safe_set = TRUE;
+			self.deathpit_safe_time = time + 0.25;
+		}
+	}
+}
+
+void(void) trigger_deathpit_touch {
+	if (!other.takedamage || (other.flags & FLAG_PROJECTILE))
+		return;
+	if (other.triggerhurttime >= time)
+		return;
+
+	TRIGGER_EXACT_TOUCH;
+	if (other.classname != "player") {
+		other.triggerhurttime = time + 0.5;
+		damage(other, self, self, 10000, DEATH_HURTTRIGGER, other.origin, '0 0 0');
+		return;
+	}
+	if (other.deadflag != DEAD_NO)
+		return;
+
+	other.triggerhurttime = time + 0.5;
+	damage(other, self, self, self.dmg, DEATH_HURTTRIGGER, other.origin, '0 0 0');
+	if (other.deadflag == DEAD_NO && other.health > 0) {
+		if (other.deathpit_safe_set) {
+			teleport(self, other, other.deathpit_safe_origin + '0 0 8', other.deathpit_safe_angles, '0 0 0', '0 0 0', '0 0 0', 0);
+		} else {
+			entity spot = spawn_select_simple();
+			if (spot)
+				teleport(self, other, spot.origin + '0 0 8', spot.angles, '0 0 0', '0 0 0', '0 0 0', 0);
+		}
+	}
+}
+
+void(void) spawnfunc_trigger_deathpit {
+	ENTITY_NOT_PER_PLAYER();
+	trigger_solid_brush_init();
+	self.touch = trigger_deathpit_touch;
+	if (!self.dmg)
+		self.dmg = 20;
+	if (!self.message)
+		self.message = "fell into the pit";
+	if (!deathpit_init_done) {
+		deathpit_init_done = TRUE;
+		deathpit_player_think_next = plugin_chain_player_think;
+		plugin_chain_player_think = deathpit_player_think;
+	}
+}
+
 .float triggerhealtime;
 void(void) trigger_heal_touch {
 	// only do the TRIGGER_EXACT_TOUCH checks when really needed (saves some cpu)
