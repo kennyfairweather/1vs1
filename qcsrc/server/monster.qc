@@ -594,6 +594,18 @@ void monster_spawn_think() {
 		shield_destroy.use = monster_shield_destroy;
 	}
 	setsize(self, oldself.mins, oldself.maxs);
+	// Lift monsters with deeper Rexuiz hulls out of Quake 1 floors if spawned in solid
+	trace_box(self.origin, self.mins, self.maxs, self.origin, TRACE_MOVE_NOMONSTERS, self);
+	if (trace_startsolid) {
+		float z_lift;
+		for (z_lift = 4; z_lift <= 24; z_lift += 4) {
+			trace_box(self.origin + '0 0 1' * z_lift, self.mins, self.maxs, self.origin + '0 0 1' * z_lift, TRACE_MOVE_NOMONSTERS, self);
+			if (!trace_startsolid) {
+				setorigin(self, self.origin + '0 0 1' * z_lift);
+				break;
+			}
+		}
+	}
 	if not(self.frags)
 		self.frags = 1;
 
