@@ -97,19 +97,29 @@ void(void) monster_spider_remove {
 
 void(void) monster_spider_spawn {
 	monster_prepare(monster_spider_hunt, monster_spider_walk, monster_spider_idle);
-    setmodel(self, "models/spiderbot/spiderbot.dpm");
-	self.scale = 0.25;
-	self.weaponentity = spawn();
-	self.view_ofs = '0 0 4';
-	if (self.owner.weapon) {
-		setmodel(self.weaponentity, "models/weapons/v_chainsaw.md3");
-		self.weapon = 1;
-	} else
-		setmodel(self.weaponentity, "models/grenademodel.md3");
-	
-	setattachment(self.weaponentity, self, "tag_head");
-	self.weaponentity.scale = 4;
-	setorigin(self.weaponentity, '0 0 16');
+	float is_esb = (cvar("g_monster_skin_override") == 2 || self.owner.skin == 2);
+	if (is_esb) {
+		setmodel(self, "models/esb/mousedroid.md3");
+		self.scale = 1.0;
+		self.weaponentity = spawn();
+		self.view_ofs = '0 0 8';
+		if (self.owner.weapon)
+			self.weapon = 1;
+	} else {
+		setmodel(self, "models/spiderbot/spiderbot.dpm");
+		self.scale = 0.25;
+		self.weaponentity = spawn();
+		self.view_ofs = '0 0 4';
+		if (self.owner.weapon) {
+			setmodel(self.weaponentity, "models/weapons/v_chainsaw.md3");
+			self.weapon = 1;
+		} else
+			setmodel(self.weaponentity, "models/grenademodel.md3");
+
+		setattachment(self.weaponentity, self, "tag_head");
+		self.weaponentity.scale = 4;
+		setorigin(self.weaponentity, '0 0 16');
+	}
 	self.species = SPECIES_ROBOT_SOLID;
 	self.movetype = VM_MOVETYPE_WALK;
 	self.entremove = monster_spider_remove;
@@ -127,6 +137,8 @@ void(void) monster_spider_spawn {
 void(void) monster_spider_explosive_init {
 	precache_model("models/spiderbot/spiderbot.dpm");
 	precache_model("models/grenademodel.md3");
+	if (cvar("g_monster_skin_override") == 2)
+		precache_model("models/esb/mousedroid.md3");
 }
 
 void(void) monster_spider_chainsaw_init {

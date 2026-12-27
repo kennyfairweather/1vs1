@@ -78,8 +78,13 @@ void() monster_flyingthing_spawn {
 	self.netname = "Flying Thing";
 	monster_set_fly();
 	monster_prepare(monster_flyingthing_hunt, monster_flyingthing_walk, monster_flyingthing_idle);
-	setmodel(self, "models/turrets/walker_mghead.md3");
-	self.colormod = '2 3 1';
+	if (cvar("g_monster_skin_override") == 2 || self.owner.skin == 2) {
+		setmodel(self, "models/esb/probedroid.md3");
+		self.colormod = '1 1 1';
+	} else {
+		setmodel(self, "models/turrets/walker_mghead.md3");
+		self.colormod = '2 3 1';
+	}
 	//self.effects = VM_EF_FULLBRIGHT;
 	self.solid = VM_SOLID_BBOX;
 	self.gravity = 0.01;
@@ -93,6 +98,8 @@ void() monster_flyingthing_spawn {
 void(void) monster_flyingthing_init {
 	precache_sound("weapons/electro_fire.wav");
 	precache_model("models/turrets/walker_mghead.md3");
+	if (cvar("g_monster_skin_override") == 2)
+		precache_model("models/esb/probedroid.md3");
 	projectile_init(PROJECTILE_ELECTRO_BEAM);
 }
 

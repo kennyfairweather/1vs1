@@ -19,7 +19,18 @@ void(string monstermodel, string wepmodel) monster_common_composite_setup {
 	self.weaponentity = spawn();
 	setmodel(self.weaponentity, strcat("models/monsters/", monstermodel, "/upper.md3"));
 	self.weaponentity.weaponentity = spawn();
-	setmodel(self.weaponentity.weaponentity, strcat("models/monsters/", monstermodel, "/head.md3"));
+	if (cvar("g_monster_skin_override") == 2 || self.owner.skin == 2) {
+		if (monstermodel == "soldier")
+			setmodel(self.weaponentity.weaponentity, "models/esb/stormtrooper_head.md3");
+		else if (monstermodel == "heavysoldier")
+			setmodel(self.weaponentity.weaponentity, "models/esb/redtrooper_head.md3");
+		else if (monstermodel == "fireguy")
+			setmodel(self.weaponentity.weaponentity, "models/esb/bobafett_head.md3");
+		else
+			setmodel(self.weaponentity.weaponentity, strcat("models/monsters/", monstermodel, "/head.md3"));
+	} else {
+		setmodel(self.weaponentity.weaponentity, strcat("models/monsters/", monstermodel, "/head.md3"));
+	}
 	self.movetype = VM_MOVETYPE_WALK;
 	if (wepmodel != "") {
 		self.exteriorweaponentity = spawn();
@@ -55,6 +66,14 @@ void(string monstermodel, string wepmodel) monster_common_composite_precache {
 	precache_model(strcat("models/monsters/", monstermodel, "/upper.md3"));
 	precache_model(strcat("models/monsters/", monstermodel, "/head.md3"));
 	precache_model(strcat("models/weapons/v_", wepmodel, ".md3"));
+	if (cvar("g_monster_skin_override") == 2) {
+		if (monstermodel == "soldier")
+			precache_model("models/esb/stormtrooper_head.md3");
+		else if (monstermodel == "heavysoldier")
+			precache_model("models/esb/redtrooper_head.md3");
+		else if (monstermodel == "fireguy")
+			precache_model("models/esb/bobafett_head.md3");
+	}
 }
 
 void(vector _mins, vector _maxs, vector originadjust) monster_common_setup_spawn_size {
