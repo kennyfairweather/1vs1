@@ -137,7 +137,7 @@ void(void) monster_spider_spawn {
 void(void) monster_spider_explosive_init {
 	precache_model("models/spiderbot/spiderbot.dpm");
 	precache_model("models/grenademodel.md3");
-	if (cvar("g_monster_skin_override") == 2)
+	if (cvar("g_monster_skin_override") == 2 || self.skin == 2)
 		precache_model("models/esb/mousedroid.md3");
 }
 
@@ -146,6 +146,8 @@ void(void) monster_spider_chainsaw_init {
 	precache_model("models/spiderbot/spiderbot.dpm");
 	precache_model("models/weapons/v_chainsaw.md3");
 	precache_sound("weapons/chainsaw_active_1.wav");
+	if (cvar("g_monster_skin_override") == 2 || self.skin == 2)
+		precache_model("models/esb/mousedroid.md3");
 }
 
 void(void) spawnfunc_monster_spider_explosive_spawn {

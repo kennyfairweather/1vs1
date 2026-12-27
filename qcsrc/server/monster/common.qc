@@ -66,7 +66,7 @@ void(string monstermodel, string wepmodel) monster_common_composite_precache {
 	precache_model(strcat("models/monsters/", monstermodel, "/upper.md3"));
 	precache_model(strcat("models/monsters/", monstermodel, "/head.md3"));
 	precache_model(strcat("models/weapons/v_", wepmodel, ".md3"));
-	if (cvar("g_monster_skin_override") == 2) {
+	if (cvar("g_monster_skin_override") == 2 || self.skin == 2) {
 		if (monstermodel == "soldier")
 			precache_model("models/esb/stormtrooper_head.md3");
 		else if (monstermodel == "heavysoldier")

@@ -98,7 +98,7 @@ void() monster_flyingthing_spawn {
 void(void) monster_flyingthing_init {
 	precache_sound("weapons/electro_fire.wav");
 	precache_model("models/turrets/walker_mghead.md3");
-	if (cvar("g_monster_skin_override") == 2)
+	if (cvar("g_monster_skin_override") == 2 || self.skin == 2)
 		precache_model("models/esb/probedroid.md3");
 	projectile_init(PROJECTILE_ELECTRO_BEAM);
 }
