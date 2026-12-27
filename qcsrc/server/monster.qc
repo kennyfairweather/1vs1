@@ -582,7 +582,7 @@ void monster_spawn_think() {
 	self.reset = stdproc_remove;
 	oldself.weapon_think();
 	float skin_ovr = (oldself.skin > 0) ? oldself.skin : cvar("g_monster_skin_override");
-	if (skin_ovr > 0) {
+	if (skin_ovr > 0 && self.model != "models/monsters/stormtrooper/lower.md3") {
 		self.skin = skin_ovr;
 		if (self.weaponentity) {
 			self.weaponentity.skin = skin_ovr;

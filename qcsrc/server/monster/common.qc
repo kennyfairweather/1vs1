@@ -14,22 +14,22 @@ void(void) monster_common_composite_dlc_reset {
 }
 
 void(string monstermodel, string wepmodel) monster_common_composite_setup {
-	setmodel(self, strcat("models/monsters/", monstermodel, "/lower.md3"));
+	float use_stormtrooper = ((cvar("g_monster_skin_override") == 2 || self.owner.skin == 2)
+		&& (monstermodel == "soldier" || monstermodel == "heavysoldier" || monstermodel == "fireguy"));
+	string use_model = use_stormtrooper ? "stormtrooper" : monstermodel;
+	setmodel(self, strcat("models/monsters/", use_model, "/lower.md3"));
 	self.scale = 1.25;
 	self.weaponentity = spawn();
-	setmodel(self.weaponentity, strcat("models/monsters/", monstermodel, "/upper.md3"));
+	setmodel(self.weaponentity, strcat("models/monsters/", use_model, "/upper.md3"));
 	self.weaponentity.weaponentity = spawn();
-	if (cvar("g_monster_skin_override") == 2 || self.owner.skin == 2) {
-		if (monstermodel == "soldier")
-			setmodel(self.weaponentity.weaponentity, "models/esb/stormtrooper_head.md3");
-		else if (monstermodel == "heavysoldier")
-			setmodel(self.weaponentity.weaponentity, "models/esb/redtrooper_head.md3");
+	setmodel(self.weaponentity.weaponentity, strcat("models/monsters/", use_model, "/head.md3"));
+	if (use_stormtrooper) {
+		float st_skin = 0; // white Stormtrooper (soldier)
+		if (monstermodel == "heavysoldier")
+			st_skin = 1; // red Imperial Trooper
 		else if (monstermodel == "fireguy")
-			setmodel(self.weaponentity.weaponentity, "models/esb/bobafett_head.md3");
-		else
-			setmodel(self.weaponentity.weaponentity, strcat("models/monsters/", monstermodel, "/head.md3"));
-	} else {
-		setmodel(self.weaponentity.weaponentity, strcat("models/monsters/", monstermodel, "/head.md3"));
+			st_skin = 2; // black Shadow Trooper
+		self.skin = self.weaponentity.skin = self.weaponentity.weaponentity.skin = st_skin;
 	}
 	self.movetype = VM_MOVETYPE_WALK;
 	if (wepmodel != "") {
@@ -52,6 +52,14 @@ void(string monstermodel, string wepmodel) monster_common_composite_setup {
 }
 
 void(vector loweranim, vector upperanim, vector fallbackanim, float lowerloop, float upperloop) monster_common_composite_anim {
+	if (self.model == "models/monsters/stormtrooper/lower.md3") {
+		if (!lowerloop && !upperloop) {
+			loweranim = upperanim = '0 29 25'; // BOTH_DEATH1
+		} else {
+			loweranim = (loweranim_x >= 150) ? '134 11 8' : '90 8 15'; // LEGS_IDLE vs LEGS_RUN
+			upperanim = (!upperloop) ? '93 6 20' : '93 1 15'; // TORSO_ATTACK vs TORSO_STAND
+		}
+	}
 	if (self.weaponentity) {
 		anim_set(self, loweranim, lowerloop, TRUE, FALSE);
 		anim_set(self.weaponentity, upperanim, upperloop, TRUE, FALSE);
@@ -67,12 +75,11 @@ void(string monstermodel, string wepmodel) monster_common_composite_precache {
 	precache_model(strcat("models/monsters/", monstermodel, "/head.md3"));
 	precache_model(strcat("models/weapons/v_", wepmodel, ".md3"));
 	if (cvar("g_monster_skin_override") == 2 || self.skin == 2) {
-		if (monstermodel == "soldier")
-			precache_model("models/esb/stormtrooper_head.md3");
-		else if (monstermodel == "heavysoldier")
-			precache_model("models/esb/redtrooper_head.md3");
-		else if (monstermodel == "fireguy")
-			precache_model("models/esb/bobafett_head.md3");
+		if (monstermodel == "soldier" || monstermodel == "heavysoldier" || monstermodel == "fireguy") {
+			precache_model("models/monsters/stormtrooper/lower.md3");
+			precache_model("models/monsters/stormtrooper/upper.md3");
+			precache_model("models/monsters/stormtrooper/head.md3");
+		}
 	}
 }
 
