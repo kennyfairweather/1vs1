@@ -581,6 +581,17 @@ void monster_spawn_think() {
 	self.owner = oldself;
 	self.reset = stdproc_remove;
 	oldself.weapon_think();
+	float skin_ovr = cvar("g_monster_skin_override");
+	if (skin_ovr > 0) {
+		self.skin = skin_ovr;
+		if (self.weaponentity) {
+			self.weaponentity.skin = skin_ovr;
+			if (self.weaponentity.weaponentity)
+				self.weaponentity.weaponentity.skin = skin_ovr;
+		}
+		if (self.colormod == '2 3 1')
+			self.colormod = '1 1 1';
+	}
 	self.pushfactor = self.damageforcescale * g_monster_pushfactor;
 	if (self.pushfactor) {
 		self.touch = push_touch;
