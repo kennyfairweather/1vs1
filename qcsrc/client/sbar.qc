@@ -1399,6 +1399,15 @@ void sbar_scoreboard_draw() {
 			drawcolorcodedstring(pos + '0.5 0 0' * (sbar_width - sbar_fontsize_x * stringwidth(str, TRUE)), str, sbar_fontsize, 0.8, VM_DRAWFLAG_NORMAL);
 			pos_y += sbar_fontsize_y;
 		}
+		if (server_motd != "" && file_exists_image("gfx/discord_qr")) {
+			float qr_sz = min(100, CVAR(vid_conheight) * 0.16);
+			pos_y += sbar_fontsize_y * 0.5;
+			if (pos_y + qr_sz < CVAR(vid_conheight) - 8) {
+				vector qr_pos = pos;
+				qr_pos_x += (sbar_width - qr_sz) * 0.5;
+				drawpic(qr_pos, "gfx/discord_qr", '1 1 0' * qr_sz, '1 1 1', 0.9, VM_DRAWFLAG_NORMAL);
+			}
+		}
 	}
 	sbar_fontsize = sbar_fontsize_old;
 }

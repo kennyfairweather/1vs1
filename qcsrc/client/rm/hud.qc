@@ -541,6 +541,17 @@ void(void) rm_hud_draw_server_info {
 		draw_string_colorcoded_center(pos, argv(i), sz_norm, a, VM_DRAWFLAG_NORMAL);
 		pos_y += sz_norm_y;
 	}
+	if (file_exists_image("gfx/discord_qr")) {
+		float qr_sz = min(140, CVAR(vid_conheight) * 0.22);
+		pos_y += sz_norm_y * 0.75;
+		if (pos_y + qr_sz < CVAR(vid_conheight) - 12) {
+			vector qr_pos;
+			qr_pos_x = (CVAR(vid_conwidth) - qr_sz) * 0.5;
+			qr_pos_y = pos_y;
+			qr_pos_z = 0;
+			drawpic(qr_pos, "gfx/discord_qr", '1 1 0' * qr_sz, '1 1 1', a, VM_DRAWFLAG_NORMAL);
+		}
+	}
 }
 
 float rm_hud_powerups_enabled;
