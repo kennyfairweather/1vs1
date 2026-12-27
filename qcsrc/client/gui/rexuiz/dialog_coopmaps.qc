@@ -2,7 +2,7 @@
 #define COOP_MAP_GRID_ROWS 4
 #define COOP_MAP_GRID_PER_PAGE 16
 #define COOP_MAP_MAX_VIEW 256
-#define COOP_FOLDER_MAX 7
+#define COOP_FOLDER_MAX 8
 
 .float coop_page;
 .float coop_folder;
@@ -43,8 +43,8 @@ float(string m) coop_map_folder_of {
 			else if (c1 == "4") ep = 4;
 			if (ep > 0) {
 				if (len >= 8 && str_sub(m, len - 4, 4) == "_esb") {
-					if (ep <= 3)
-						return 4 + ep; // 5=StarWars 1, 6=StarWars 2, 7=StarWars 3
+					if (ep <= 4)
+						return 4 + ep; // 5=StarWars 1 .. 8=StarWars 4
 				} else {
 					return ep; // 1=Episode 1 .. 4=Episode 4
 				}
@@ -62,6 +62,7 @@ string(float fid) coop_folder_name {
 	if (fid == 5) return "StarWars 1";
 	if (fid == 6) return "StarWars 2";
 	if (fid == 7) return "StarWars 3";
+	if (fid == 8) return "StarWars 4";
 	return "Maps";
 }
 
