@@ -2,7 +2,7 @@
 #define COOP_MAP_GRID_ROWS 3
 #define COOP_MAP_GRID_PER_PAGE 15
 #define COOP_MAP_MAX_VIEW 256
-#define COOP_FOLDER_MAX 8
+#define COOP_FOLDER_MAX 9
 
 .float coop_page;
 .float coop_folder;
@@ -51,6 +51,8 @@ float(string m) coop_map_folder_of {
 			}
 		}
 	}
+	if (len >= 9 && str_sub(m, 0, 5) == "rub2m" && str_sub(m, len - 4, 4) == "_esb")
+		return 9; // StarWars Rubicon
 	return 0;
 }
 
@@ -63,6 +65,7 @@ string(float fid) coop_folder_name {
 	if (fid == 6) return "StarWars 2";
 	if (fid == 7) return "StarWars 3";
 	if (fid == 8) return "StarWars 4";
+	if (fid == 9) return "StarWars Rubicon";
 	return "Maps";
 }
 
