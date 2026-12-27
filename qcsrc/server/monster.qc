@@ -581,7 +581,7 @@ void monster_spawn_think() {
 	self.owner = oldself;
 	self.reset = stdproc_remove;
 	oldself.weapon_think();
-	float skin_ovr = cvar("g_monster_skin_override");
+	float skin_ovr = (oldself.skin > 0) ? oldself.skin : cvar("g_monster_skin_override");
 	if (skin_ovr > 0) {
 		self.skin = skin_ovr;
 		if (self.weaponentity) {
