@@ -90,6 +90,51 @@ void(string nextMap, float isSuggestion) map_vote_add_votable {
 	map_vote_count += 1;
 }
 
+string(string cur) map_vote_natural_next_map {
+	float len = strlen(cur);
+	if (len < 4)
+		return "";
+
+	string base = cur;
+	string suffix = "";
+	if (len > 4 && str_sub(cur, len - 4, 4) == "_esb") {
+		base = str_sub(cur, 0, len - 4);
+		suffix = "_esb";
+	}
+	float blen = strlen(base);
+	string cand;
+
+	// Episode 1..4 & StarWars 1..4: e<ep>m<num>[_esb]
+	if (blen >= 4) {
+		string c0 = str_sub(base, 0, 1);
+		string c2 = str_sub(base, 2, 1);
+		if ((c0 == "e" || c0 == "E") && (c2 == "m" || c2 == "M")) {
+			float ep = floor(stof(str_sub(base, 1, 1)));
+			float num = floor(stof(str_sub(base, 3, blen - 3)));
+			if (ep >= 1 && ep <= 9 && num >= 1 && base == strcat(c0, ftos(ep), c2, ftos(num))) {
+				cand = strcat(c0, ftos(ep), c2, ftos(num + 1), suffix);
+				if (cand != cur && map_info_check_map(cand))
+					return cand;
+
+				cand = strcat(c0, ftos(ep + 1), c2, "1", suffix);
+				if (cand != cur && map_info_check_map(cand))
+					return cand;
+			}
+		}
+	}
+
+	// StarWars Rubicon: rub2m<num>[_esb]
+	if (blen >= 6 && str_sub(base, 0, 5) == "rub2m") {
+		float rnum = floor(stof(str_sub(base, 5, blen - 5)));
+		if (rnum >= 1 && base == strcat("rub2m", ftos(rnum))) {
+			cand = strcat("rub2m", ftos(rnum + 1), suffix);
+			if (cand != cur && map_info_check_map(cand))
+				return cand;
+		}
+	}
+	return "";
+}
+
 void() map_vote_init {
 	float i;
 	float nmax, smax;
@@ -102,7 +147,12 @@ void() map_vote_init {
 	else
 		nmax = min(MAP_VOTE_COUNT, cvar("g_maplist_votable"));
 
-	smax = min(nmax, cvar("g_maplist_votable_suggestions"), map_vote_suggestion_ptr);
+	string nat_next = map_vote_natural_next_map(mapname);
+	if (nat_next != "" && map_vote_count < nmax)
+		map_vote_add_votable(nat_next, FALSE);
+
+	float nat_offset = map_vote_count;
+	smax = min(nmax, nat_offset + min(cvar("g_maplist_votable_suggestions"), map_vote_suggestion_ptr));
 	if (map_vote_suggestion_ptr)
 		for (i = 0; i < 100 && map_vote_count < smax; ++i)
 			map_vote_add_votable(map_vote_suggestions[floor(random() * map_vote_suggestion_ptr)], TRUE);
