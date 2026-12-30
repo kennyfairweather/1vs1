@@ -670,9 +670,10 @@ void(string s) cmd_client {
 	} else if (cmd == "lsmaps") {
 		float i;
 		if (tokens >= 2 && argv(1) != "") {
-			string filter = strtolower(argv(1));
-			string out = strcat("^7Maps matching \"", argv(1), "\": ");
-			string col;
+			string raw_filter = str_zone_ifneeded(argv(1));
+			string filter = str_zone_ifneeded(strtolower(raw_filter));
+			string out = str_zone_ifneeded(strcat("^7Maps matching \"", raw_filter, "\": "));
+			string col, next_out;
 			float matched = 0, l = strlen(out), l2;
 			for (i = 0; i < map_info_count; ++i) {
 				if (map_info_get_by_id(i))
@@ -686,18 +687,25 @@ void(string s) cmd_client {
 					l2 = strlen(map_info_map_bspname) + 3;
 					if (l + l2 >= 16380) {
 						vm_sprint(self, out);
+						str_unzone_ifneeded(out);
 						out = "";
 						l = 0;
 					}
-					out = strcat(out, col, map_info_map_bspname, " ");
+					next_out = str_zone_ifneeded(strcat(out, col, map_info_map_bspname, " "));
+					str_unzone_ifneeded(out);
+					out = next_out;
 					l += l2;
 					++matched;
 				}
 			}
 			if (matched == 0)
-				vm_sprint(self, strcat("^7No maps matching \"", argv(1), "\" found.\n"));
+				vm_sprint(self, strcat("^7No maps matching \"", raw_filter, "\" found.\n"));
 			else
 				vm_sprint(self, strcat(out, "\n"));
+
+			str_unzone_ifneeded(out);
+			str_unzone_ifneeded(filter);
+			str_unzone_ifneeded(raw_filter);
 		} else {
 			for (i = 0; i < CMD_LSMAPS_REPLY_STRINGS_COUNT; i++) {
 				if (cmd_lsmaps_reply[i] == "") break;
