@@ -564,7 +564,7 @@ string sbar_scoreboard_default_layout =
 		"?damage ?bestwep ?status ?nade ?nade2 "
 		"?caps ?pickups ?fckills ?returns "
 		"?caps ?pushes ?destroyed "
-		"?laps ?time ?fastest "
+		"?laps ?time ?fastest ?strafe ?eff "
 		"?playtime "
 		"?faults ?goals "
 		"?revs -race,nexball/score ?lives";
@@ -875,6 +875,13 @@ string(entity pl, float field) sbar_field_get {
 	default:
 		tmp = pl.(scores[field]);
 		f = scores_flags[field];
+		if (scores_label[field] == "strafe" || scores_label[field] == "eff") {
+			if (tmp <= 0)
+				return "-";
+
+			sbar_field_rgb = (scores_label[field] == "strafe") ? '0.4 1 0.6' : '0.4 0.9 1';
+			return strcat(ftos(floor(tmp / 10)), ".", ftos(math_mod(floor(tmp), 10)), "%");
+		}
 		if (field == ps_primary)
 			sbar_field_rgb = '1 1 0';
 		else if (field == ps_secondary)

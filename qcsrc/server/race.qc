@@ -52,7 +52,32 @@ float ST_RACE_LAPS;
 float SP_RACE_LAPS;
 float SP_RACE_FASTEST;
 float SP_RACE_MAXSPEED;
+float SP_RACE_STRAFE;
+float SP_RACE_EFF;
 float SP_RACE_TIME;
+
+.float race_strafe_time;
+.float race_strafe_green_time;
+.float race_strafe_gain_actual;
+.float race_strafe_gain_max;
+
+float(entity e) race_strafe_pct_tenths {
+	if (e.race_strafe_time <= 0)
+		return 0;
+	return bound(1, rint(1000 * e.race_strafe_green_time / e.race_strafe_time), 1000);
+}
+
+float(entity e) race_eff_pct_tenths {
+	if (e.race_strafe_gain_max <= 0)
+		return 0;
+	return bound(1, rint(1000 * e.race_strafe_gain_actual / e.race_strafe_gain_max), 1000);
+}
+
+string(float tenths) race_pct_tenths_to_string {
+	if (tenths <= 0)
+		return "-";
+	return strcat(ftos(floor(tenths / 10)), ".", ftos(math_mod(floor(tenths), 10)), "%");
+}
 
 void(void) race_score_setup {
 	score_basics(0, 0, FALSE);
@@ -63,6 +88,8 @@ void(void) race_score_setup {
 	} else if (g_race_qualifying) {
 		SP_RACE_FASTEST = score_register("fastest",   SCORE_FLAG_SORT_PRIO_PRIMARY | SCORE_FLAG_LOWER_IS_BETTER | SCORE_FLAG_TIME | SCORE_FLAG_ZERO_IS_WORST);
 		SP_RACE_MAXSPEED = score_register("maxspeed",   SCORE_FLAG_SORT_PRIO_SECONDARY);
+		SP_RACE_STRAFE = score_register("strafe", 0);
+		SP_RACE_EFF = score_register("eff", 0);
 		race_maxspeed = scores[SP_RACE_MAXSPEED];
 	} else {
 		//ST_RACE_LAPS = score_register_team_score("laps", 0);
@@ -149,11 +176,17 @@ void(entity e, float cp, float t, float spd, float tvalid) race_time_send {
 		if not(e.race_completed) {
 			float s;
 			if (g_race_qualifying) {
+				float run_strafe = race_strafe_pct_tenths(e);
+				float run_eff = race_eff_pct_tenths(e);
 				s = score_player_add(e, SP_RACE_FASTEST, 0);
-				if (!s || t < s)
+				if (!s || t < s) {
 					score_player_set(e, SP_RACE_FASTEST, t);
-
+					score_player_set(e, SP_RACE_STRAFE, run_strafe);
+					score_player_set(e, SP_RACE_EFF, run_eff);
+				}
 				print_all(PRINT_INFO, "^1{1}^1 finished lap in {2}", e.netname, TIME_ENCODED_TOSTRING(t), "");
+				if (run_strafe > 0)
+					vm_sprint(e, strcat("^7Strafe: ^2", race_pct_tenths_to_string(run_strafe), " ^7| Efficiency: ^5", race_pct_tenths_to_string(run_eff), "\n"));
 			} else {
 				s = score_player_add(e, SP_RACE_TIME, 0);
 				snew = TIME_ENCODE(time - map_starttime);
@@ -202,7 +235,7 @@ void(entity e, float cp, float t, float spd, float tvalid) race_time_send {
 				if (race_position_used(e)) {
 					vm_sprint(e, "\{1}^3Save/restore position was used, time not counted\n");
 				} else {
-					float position = race_records_put(e.netname, e.clid, t, e.scorekeeper.race_maxspeed, -1);
+					float position = race_records_put(e.netname, e.clid, t, e.scorekeeper.race_maxspeed, -1, race_strafe_pct_tenths(e), race_eff_pct_tenths(e));
 					if (position) {
 						if (e.clid != "") race_records_id_ref_counter_increase(e.clid, e.netname);
 						chat_say(world, 0, world, strcat(e.netname, "^7 take place #", ftos(position), " with ", TIME_ENCODED_TOSTRING(t), " on ", mapname , "\n"), 0);
@@ -350,8 +383,13 @@ void(void) race_checkpoint_passed {
 			other.race_laptime = time;
 			other.race_movetime = other.race_movetime_frac = other.race_movetime_count = 0;
 			race_position_used_unset(other);
-			if (g_race_qualifying)
+			if (g_race_qualifying) {
 				score_player_set(other, SP_RACE_MAXSPEED, 0);
+				other.race_strafe_time = 0;
+				other.race_strafe_green_time = 0;
+				other.race_strafe_gain_actual = 0;
+				other.race_strafe_gain_max = 0;
+			}
 
 			other.race_penalty_accumulator = 0;
 			other.race_lastpenalty = world;
@@ -774,6 +812,48 @@ void() race_physics_frame_begin_hook {
 		if (self.scorekeeper)
 		if (maxspeed > self.scorekeeper.race_maxspeed)
 			score_player_set(self, SP_RACE_MAXSPEED, maxspeed);
+
+		if (self.race_checkpoint >= 0 && frametime > 0 && frametime < 0.2) {
+			float base_wish = sv_maxspeed * (self.crouch ? 0.5 : 1);
+			float onground = (self.flags & FLAG_ONGROUND);
+			if (!onground || maxspeed > base_wish) {
+				float wishspeed = base_wish;
+				float accel, v_eff;
+				if (onground) {
+					accel = sv_accelerate;
+					v_eff = max(1, maxspeed * max(0, 1 - sv_friction * frametime));
+				} else {
+					if (self.movement_y != 0 && self.movement_x == 0 && sv_maxairstrafespeed > 0) {
+						wishspeed = min(base_wish, sv_maxairstrafespeed);
+						accel = (sv_airstrafeaccelerate > 0) ? sv_airstrafeaccelerate : sv_airaccelerate;
+					} else {
+						accel = sv_airaccelerate;
+					}
+					v_eff = max(1, maxspeed);
+				}
+				float add_max = accel * frametime * wishspeed;
+				float opt_dot = bound(-v_eff, wishspeed - add_max, v_eff);
+				float opt_add = bound(0, wishspeed - opt_dot, add_max);
+				float max_gain = sqrt(max(0, v_eff * v_eff + 2 * opt_add * opt_dot + opt_add * opt_add)) - v_eff;
+				if (max_gain > 0.0001) {
+					self.race_strafe_time += frametime;
+					self.race_strafe_gain_max += max_gain;
+					if ((self.movement_x != 0 || self.movement_y != 0) && maxspeed > 1) {
+						makevectors(self.v_angle);
+						vector fwd = v_forward; fwd_z = 0;
+						vector rgt = v_right; rgt_z = 0;
+						vector wishdir = normalize(fwd * self.movement_x + rgt * self.movement_y);
+						float cur_dot = (v * wishdir) * (v_eff / maxspeed);
+						float cur_add = bound(0, wishspeed - cur_dot, add_max);
+						float cur_gain = sqrt(max(0, v_eff * v_eff + 2 * cur_add * cur_dot + cur_add * cur_add)) - v_eff;
+						if (cur_gain > 0) {
+							self.race_strafe_green_time += frametime;
+							self.race_strafe_gain_actual += min(cur_gain, max_gain);
+						}
+					}
+				}
+			}
+		}
 	}
 }
 

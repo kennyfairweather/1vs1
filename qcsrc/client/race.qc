@@ -16,6 +16,8 @@ float race_checkpointtime;
 // Record table
 float race_records_time[10];
 float race_records_speed[10];
+float race_records_strafe[10];
+float race_records_eff[10];
 string race_records_name[10];
 // Split timer
 float race_checkpoints_times[10];
@@ -90,6 +92,8 @@ void(float unused) race_records_read {
 	for (i = 0; i < 10; i++) {
 		race_records_time[i] = net_read_coord();
 		race_records_speed[i] = net_read_short();
+		race_records_strafe[i] = net_read_short();
+		race_records_eff[i] = net_read_short();
 		race_records_name[i] = str_zone_ifneeded(net_read_string());
 	}
 }
@@ -717,7 +721,7 @@ string(float posy) race_records_table_string {
 			table = strcat(table, "\n");
 		}
 		rows = i;
-		table_width = name_column_width + sbar_fontsize_x * 20;
+		table_width = name_column_width + sbar_fontsize_x * 32;
 		pos_x = left = (CVAR(vid_conwidth) - table_width) / 2;
 		pos_y = posy + sbar_fontsize_y;
 		drawfill(pos, '1 0 0' * table_width + sbar_fontsize_y * (rows + 1) * '0 1 0', '0 0 0', 0.5, VM_DRAWFLAG_NORMAL);
@@ -729,6 +733,10 @@ string(float posy) race_records_table_string {
 		pos_x += name_column_width + sbar_fontsize_x;
 		drawstring(pos, "MSpd", sbar_fontsize, '1 1 0.5', 1, VM_DRAWFLAG_NORMAL);
 		pos_x += sbar_fontsize_x * 6;
+		drawstring(pos, "Str%", sbar_fontsize, '1 1 0.5', 1, VM_DRAWFLAG_NORMAL);
+		pos_x += sbar_fontsize_x * 6;
+		drawstring(pos, "Eff%", sbar_fontsize, '1 1 0.5', 1, VM_DRAWFLAG_NORMAL);
+		pos_x += sbar_fontsize_x * 6;
 		drawstring(pos, "Time", sbar_fontsize, '1 1 0.5', 1, VM_DRAWFLAG_NORMAL);
 		pos_x += sbar_fontsize_x * 6;
 		drawstring(pos, "Gap", sbar_fontsize, '1 1 0.5', 1, VM_DRAWFLAG_NORMAL);
@@ -739,11 +747,19 @@ string(float posy) race_records_table_string {
 			n = race_records_name[i];
 			tt = race_records_time[i];
 			sp = race_records_speed[i];
+			float st = race_records_strafe[i];
+			float ef = race_records_eff[i];
 			pos_x += sbar_fontsize_x * 2;
 			draw_string_right(pos, strcat(ftos(i + 1), " "), sbar_fontsize, '1 1 0.5', 1, VM_DRAWFLAG_NORMAL);
 			drawcolorcodedstring(pos, n, sbar_fontsize, 1, VM_DRAWFLAG_NORMAL);
 			pos_x += name_column_width + sbar_fontsize_x * 5;
 			draw_string_right(pos, ftos(sp), sbar_fontsize, '0.5 1 0.5', 1, VM_DRAWFLAG_NORMAL);
+			pos_x += sbar_fontsize_x * 6;
+			string st_s = (st > 0) ? strcat(ftos(floor(st / 10)), ".", ftos(math_mod(floor(st), 10)), "%") : "-";
+			draw_string_right(pos, st_s, sbar_fontsize, '0.4 1 0.6', 1, VM_DRAWFLAG_NORMAL);
+			pos_x += sbar_fontsize_x * 6;
+			string ef_s = (ef > 0) ? strcat(ftos(floor(ef / 10)), ".", ftos(math_mod(floor(ef), 10)), "%") : "-";
+			draw_string_right(pos, ef_s, sbar_fontsize, '0.4 0.9 1', 1, VM_DRAWFLAG_NORMAL);
 			pos_x = left + table_width - sbar_fontsize_x * 6;
 			draw_string_right(pos, TIME_ENCODED_TOSTRING(tt), sbar_fontsize, '1 1 0.5', 1, VM_DRAWFLAG_NORMAL);
 			if (i) {

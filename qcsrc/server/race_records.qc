@@ -585,8 +585,10 @@ void(void) race_records_load {
 	t = race_records_string_to_time(db_get(db_server, strcat(s, "time")));
 	sp = stof(db_get(db_server, strcat(s, "speed")));
 	d = stof(db_get(db_server, strcat(s, "date")));
+	float st = stof(db_get(db_server, strcat(s, "strafe")));
+	float ef = stof(db_get(db_server, strcat(s, "eff")));
 	if (t && (n != "" || id != "")) {
-		if not(race_records_put(n, id, t, sp, d)) {
+		if not(race_records_put(n, id, t, sp, d, st, ef)) {
 			if (id != "") {
 				race_records_id_ref_counter_decrease(id);
 				modified = TRUE;
@@ -609,8 +611,10 @@ void(void) race_records_load {
 		t = race_records_string_to_time(db_get(db_server, strcat(s, ftos(i), "/time")));
 		sp = stof(db_get(db_server, strcat(s, ftos(i), "/speed")));
 		d = stof(db_get(db_server, strcat(s, ftos(i), "/date")));
+		st = stof(db_get(db_server, strcat(s, ftos(i), "/strafe")));
+		ef = stof(db_get(db_server, strcat(s, ftos(i), "/eff")));
 		if (t && (n != "" || id != "")) {
-			if not(race_records_put(n, id, t, sp, d)) {
+			if not(race_records_put(n, id, t, sp, d, st, ef)) {
 				if (id != "") {
 					race_records_id_ref_counter_decrease(id);
 					modified = TRUE;
@@ -640,6 +644,8 @@ void(void) race_records_save {
 	}
 	db_put(db_server, strcat(mapname, race_records_path, "speed"), ((sp > 0) ? ftos(sp) : ""));
 	db_put(db_server, strcat(mapname, race_records_path, "date"), ((d > 0) ? ftos(d) : ""));
+	db_put(db_server, strcat(mapname, race_records_path, "strafe"), ((race_records_strafe[0] > 0) ? ftos(race_records_strafe[0]) : ""));
+	db_put(db_server, strcat(mapname, race_records_path, "eff"), ((race_records_eff[0] > 0) ? ftos(race_records_eff[0]) : ""));
 	float i;
 	for (i = 1; i < 10; i++) {
 		t = race_records_time[i];
@@ -657,6 +663,8 @@ void(void) race_records_save {
 		}
 		db_put(db_server, strcat(mapname, race_records_path, ftos(i), "/speed"), ((sp > 0) ? ftos(sp) : ""));
 		db_put(db_server, strcat(mapname, race_records_path, ftos(i), "/date"), ftos(d));
+		db_put(db_server, strcat(mapname, race_records_path, ftos(i), "/strafe"), ((race_records_strafe[i] > 0) ? ftos(race_records_strafe[i]) : ""));
+		db_put(db_server, strcat(mapname, race_records_path, ftos(i), "/eff"), ((race_records_eff[i] > 0) ? ftos(race_records_eff[i]) : ""));
 	}
 }
 
@@ -684,12 +692,16 @@ void(float i) race_records_delete {
 		race_records_time[j] = t;
 		race_records_speed[j] = sp;
 		race_records_date[j] = d;
+		race_records_strafe[j] = race_records_strafe[j + 1];
+		race_records_eff[j] = race_records_eff[j + 1];
 	}
 	race_records_name[9] = "";
 	race_records_id[9] = "";
 	race_records_time[9] = 0;
 	race_records_speed[9] = 0;
 	race_records_date[9] = 0;
+	race_records_strafe[9] = 0;
+	race_records_eff[9] = 0;
 	race_records_modified = TRUE;
 }
 
@@ -703,6 +715,8 @@ float(entity to, float sf) race_records_send {
 		sp = race_records_speed[i];
 		net_write_coord(MSG_ENTITY, t);
 		net_write_short(MSG_ENTITY, sp);
+		net_write_short(MSG_ENTITY, race_records_strafe[i]);
+		net_write_short(MSG_ENTITY, race_records_eff[i]);
 		net_write_string(MSG_ENTITY, n);
 	}
 	return TRUE;
@@ -722,6 +736,8 @@ void(string m) race_records_clear {
 			race_records_time[i] = 0;
 			race_records_speed[i] = 0;
 			race_records_date[i] = 0;
+			race_records_strafe[i] = 0;
+			race_records_eff[i] = 0;
 		}
 		race_records_sender.SendFlags = 1;
 		race_records_modified = TRUE;
@@ -732,6 +748,8 @@ void(string m) race_records_clear {
 		db_put(db_server, strcat(m, race_records_path, "id"), "");
 		if (id != "") race_records_id_ref_counter_decrease(id);
 		db_put(db_server, strcat(m, race_records_path, "speed"), "");
+		db_put(db_server, strcat(m, race_records_path, "strafe"), "");
+		db_put(db_server, strcat(m, race_records_path, "eff"), "");
 		for (i = 1; i < 10; i++) {
 			db_put(db_server, strcat(m, race_records_path, ftos(i), "/time"), "");
 			db_put(db_server, strcat(m, race_records_path, ftos(i), "/netname"), "");
@@ -739,6 +757,8 @@ void(string m) race_records_clear {
 			db_put(db_server, strcat(m, race_records_path, ftos(i), "/id"), "");
 			if (id != "") race_records_id_ref_counter_decrease(id);
 			db_put(db_server, strcat(m, race_records_path, ftos(i), "/speed"), "");
+			db_put(db_server, strcat(m, race_records_path, ftos(i), "/strafe"), "");
+			db_put(db_server, strcat(m, race_records_path, ftos(i), "/eff"), "");
 		}
 	}
 }
@@ -795,7 +815,7 @@ void(void) race_records_list_ids {
 	db_for_each_key_like(db_server, "raceid2n/", "", race_records_list_ids_cb);
 }
 
-float(string name, string client_id, float checktime, float _speed, float _date) race_records_put {
+float(string name, string client_id, float checktime, float _speed, float _date, float _strafe, float _eff) race_records_put {
 	float t, i, j, sp, d;
 	string n, id;
 	float have_id = FALSE;
@@ -837,11 +857,15 @@ float(string name, string client_id, float checktime, float _speed, float _date)
 				race_records_time[j + 1] = t;
 				race_records_speed[j + 1] = sp;
 				race_records_date[j + 1] = d;
+				race_records_strafe[j + 1] = race_records_strafe[j];
+				race_records_eff[j + 1] = race_records_eff[j];
 			}
 			race_records_name[i] = str_zone_ifneeded(name);
 			race_records_id[i] = str_zone_ifneeded(client_id);
 			race_records_time[i] = checktime;
 			race_records_speed[i] = _speed;
+			race_records_strafe[i] = _strafe;
+			race_records_eff[i] = _eff;
 			if (_date >= 0)
 				race_records_date[i] = _date;
 			else
@@ -1102,12 +1126,14 @@ float(string cmd, float argc) race_records_cmd {
 		float t = stof(db_get(db_server, strcat(m, race_records_path, "time")));
 		float sp = stof(db_get(db_server, strcat(m, race_records_path, "speed")));
 		float d = stof(db_get(db_server, strcat(m, race_records_path, "date")));
+		float st = stof(db_get(db_server, strcat(m, race_records_path, "strafe")));
+		float ef = stof(db_get(db_server, strcat(m, race_records_path, "eff")));
 		if (t == 0 || (id == "" && n == "")) {
 			print(m, " have no records, nothing to merge\n");
 			return TRUE;
 		}
 		if (id != "") n = db_get(db_server, strcat("raceid2n/", id));
-		if (race_records_put(n, id, t, sp, d) && id != "")
+		if (race_records_put(n, id, t, sp, d, st, ef) && id != "")
 			race_records_id_ref_counter_increase(id, n);
 
 		print("Record merged: ", TIME_ENCODED_TOSTRING(t), " by ", (id == "" ? n : id), "\n");
@@ -1119,9 +1145,11 @@ float(string cmd, float argc) race_records_cmd {
 			t = stof(db_get(db_server, strcat(p, "time")));
 			sp = stof(db_get(db_server, strcat(p, "speed")));
 			d = stof(db_get(db_server, strcat(p, "date")));
+			st = stof(db_get(db_server, strcat(p, "strafe")));
+			ef = stof(db_get(db_server, strcat(p, "eff")));
 			if (t == 0 || (id == "" && n == "")) break;
 			if (id != "") n = db_get(db_server, strcat("raceid2n/", id));
-			if (race_records_put(n, id, t, sp, d) && id != "")
+			if (race_records_put(n, id, t, sp, d, st, ef) && id != "")
 				race_records_id_ref_counter_increase(id, n);
 
 			print("Record merged: ", TIME_ENCODED_TOSTRING(t), " by ", (id == "" ? n : id), "\n");
